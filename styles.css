@@ -376,11 +376,12 @@ body {
 }
 
 .hero-title {
-  font-family: var(--font-display);
+  font-family: 'Outfit', sans-serif;
   font-weight: 800;
   font-size: clamp(2rem, 4.2vw, 3.8rem);
-  line-height: 1.03;
-  letter-spacing: -0.02em;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-transform: none;
   margin-bottom: 14px;
 }
 
@@ -1614,6 +1615,9 @@ body[data-theme='salon'] .phone-svc-icon {
 .dash-label { font-family: var(--font-tech); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--accent-1); }
 
 .btn-dash-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-metallic);
@@ -1623,6 +1627,18 @@ body[data-theme='salon'] .phone-svc-icon {
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.btn-dash-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-1);
+  display: inline-flex;
+}
+
+.btn-dash-icon svg {
+  width: 15px;
+  height: 15px;
 }
 
 .dash-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -1989,7 +2005,13 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
 }
 
 .vip-badge { display: inline-block; font-family: var(--font-tech); font-size: 0.72rem; letter-spacing: 0.09em; color: var(--accent-1); margin-bottom: 6px; }
-.vip-title { font-family: var(--font-display); font-size: clamp(1.45rem, 2.4vw, 2rem); margin-bottom: 12px; }
+.vip-title { font-family: var(--font-display); font-size: clamp(1.45rem, 2.4vw, 2rem); margin-bottom: 8px; }
+.vip-founder-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  max-width: 590px;
+  margin-bottom: 14px;
+}
 
 .vip-perks {
   list-style: none;
@@ -2001,16 +2023,28 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
 .vip-perks li { font-size: 0.88rem; display: flex; align-items: center; gap: 7px; }
 .vip-perks li::before { content: '✦'; color: var(--accent-1); }
 
-.black-card-pricing { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.black-card-pricing { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.price-anchor {
+  font-family: var(--font-tech);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
 .price-value {
   font-family: 'Space Grotesk', sans-serif !important;
   font-variant-numeric: tabular-nums;
-  font-size: 2.75rem;
+  font-size: 2.65rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--accent-1);
 }
 .price-period { font-family: var(--font-tech); color: var(--text-muted); }
+.price-install-note {
+  font-family: var(--font-tech);
+  font-size: 0.74rem;
+  color: #6ee7b7;
+  margin-bottom: 4px;
+}
 
 /* Rodapé minimalista 1 linha */
 .site-footer {
@@ -2092,12 +2126,15 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--border-subtle);
 }
-.modal-apt-actions { display: flex; align-items: center; gap: 6px; }
+.modal-apt-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.timeline-meta strong { display: block; font-size: 0.88rem; margin-bottom: 3px; color: var(--text-main); }
+.timeline-meta span { display: block; font-size: 0.76rem; color: var(--text-muted); line-height: 1.35; }
 .btn-modal-wa {
   padding: 6px 10px;
   border-radius: 8px;
-  background: #25D366;
-  color: #07070A !important;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ade80 !important;
   font-family: var(--font-tech);
   font-size: 0.72rem;
   font-weight: 700;
@@ -2130,6 +2167,926 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--accent-1);
+}
+
+/* =========================================================
+   HISTÓRICO, FIDELIDADE, REAGENDAMENTO & FICHA TÉCNICA
+   ========================================================= */
+.phone-app-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.phone-nav-tab {
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.phone-nav-tab.active {
+  background: rgba(212, 175, 55, 0.14);
+  border-color: rgba(212, 175, 55, 0.55);
+  color: var(--accent-1);
+  font-weight: 700;
+}
+
+body[data-theme='salon'] .phone-nav-tab.active {
+  background: rgba(244, 168, 196, 0.14);
+  border-color: rgba(244, 168, 196, 0.55);
+}
+
+.phone-nav-badge {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-1);
+  color: #07070A !important;
+}
+
+.phone-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phone-view[hidden] {
+  display: none;
+}
+
+/* Card Repetir Último Corte */
+.quick-repeat-banner {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(17, 17, 20, 0.95));
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-repeat-banner[hidden] {
+  display: none;
+}
+
+body[data-theme='salon'] .quick-repeat-banner {
+  background: linear-gradient(135deg, rgba(244, 168, 196, 0.16), rgba(19, 14, 25, 0.95));
+  border-color: rgba(244, 168, 196, 0.48);
+}
+
+.quick-repeat-text {
+  font-size: 0.74rem;
+  color: #e6e4ec;
+  line-height: 1.38;
+}
+
+.quick-repeat-text strong {
+  color: var(--accent-1);
+}
+
+.btn-quick-repeat {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #07070A !important;
+  font-family: var(--font-tech);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-quick-repeat::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: shimmerSweep 3.4s ease-in-out infinite;
+}
+
+@keyframes shimmerSweep {
+  0%, 60% { left: -60%; }
+  100% { left: 130%; }
+}
+
+/* Banner Modo Reagendamento & Toast */
+.reschedule-banner {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(245, 176, 65, 0.12);
+  border: 1px solid rgba(245, 176, 65, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reschedule-banner[hidden] {
+  display: none;
+}
+
+.reschedule-banner strong {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--accent-1);
+}
+
+.reschedule-banner span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-main);
+}
+
+.btn-cancel-reschedule {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #16161D;
+  color: #F4F4F6;
+  font-family: var(--font-tech);
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.phone-repeat-toast {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Cartão Fidelidade Digital (5 Selos Holográficos) */
+.loyalty-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(22, 22, 30, 0.96), rgba(10, 10, 14, 0.98));
+  border: 1px solid var(--border-metallic);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.loyalty-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.loyalty-title {
+  font-family: var(--font-tech);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent-1);
+}
+
+.loyalty-counter {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.loyalty-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.loyalty-stamp {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.02);
+  color: #565664;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.loyalty-stamp svg {
+  width: 18px;
+  height: 18px;
+}
+
+.loyalty-stamp.is-earned {
+  border-style: solid;
+  border-color: var(--accent-1);
+  background: rgba(212, 175, 55, 0.16);
+  color: var(--accent-1);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.45);
+}
+
+body[data-theme='salon'] .loyalty-stamp.is-earned {
+  background: rgba(244, 168, 196, 0.18);
+  box-shadow: 0 0 14px rgba(244, 168, 196, 0.45);
+}
+
+.loyalty-stamp.just-earned {
+  animation: stampPulse 0.75s ease-out;
+}
+
+@keyframes stampPulse {
+  0% { transform: scale(0.7); box-shadow: 0 0 0 rgba(212, 175, 55, 0.9); }
+  50% { transform: scale(1.16); box-shadow: 0 0 22px rgba(212, 175, 55, 0.85); }
+  100% { transform: scale(1); box-shadow: 0 0 14px rgba(212, 175, 55, 0.45); }
+}
+
+.loyalty-microcopy {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.loyalty-reward-unlocked {
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* Sub-abas e cards do histórico do cliente */
+.phone-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.phone-subtab {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.phone-subtab.active {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  border-color: transparent;
+  color: #07070A !important;
+  font-weight: 700;
+}
+
+.phone-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.phone-history-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.phone-history-date {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.phone-history-service {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.phone-history-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.phone-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.btn-reschedule {
+  flex: 1;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-metallic);
+  background: rgba(245, 176, 65, 0.12);
+  color: var(--accent-1);
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-client-cancel {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Badges Semânticos de Status */
+.status-pill {
+  font-family: var(--font-tech);
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-pill.confirmed {
+  background: rgba(245, 176, 65, 0.16);
+  color: #f5d061;
+  border: 1px solid rgba(245, 176, 65, 0.35);
+}
+
+.status-pill.completed {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.38);
+}
+
+.status-pill.canceled {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+/* Ficha Técnica na Timeline */
+.cal-slot-tech-note {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  color: #f5d061;
+  font-size: 0.69rem;
+  line-height: 1.3;
+}
+
+.phone-chip.is-current-slot {
+  border-color: var(--accent-1);
+  box-shadow: inset 0 0 0 1px var(--accent-1);
+}
+
+/* Modal Completo Histórico & Clientes */
+.modal-card-wide {
+  width: min(840px, 100%);
+  max-height: 88vh;
+}
+
+.modal-kpis {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.modal-kpi-box {
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.modal-kpi-box.highlight {
+  background: rgba(212, 175, 55, 0.09);
+  border-color: var(--border-metallic);
+}
+
+.modal-kpi-box span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.modal-kpi-box strong {
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.28rem;
+  color: var(--accent-1);
+}
+
+.modal-filters-grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.modal-filters-grid .modal-search-input {
+  margin-bottom: 0;
+}
+
+.modal-select {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-metallic);
+  background: #07070B;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+}
+
+.modal-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.modal-status-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: var(--font-tech);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-status-pill.active {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #07070A !important;
+  font-weight: 700;
+  border-color: transparent;
+}
+
+.modal-apt-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.modal-apt-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-tech-box {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(9, 9, 11, 0.85);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-tech-label {
+  font-family: var(--font-tech);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.modal-tech-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.modal-tech-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: #14141B;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+}
+
+.btn-save-tech {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-metallic);
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--accent-1);
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-save-tech.saved {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34d399;
+}
+
+.btn-modal-complete {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .modal-filters-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .modal-filters-grid .modal-search-input,
+  .modal-filters-grid #modal-filter-barber {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .modal-backdrop {
+    padding: 10px;
+  }
+  .modal-card-wide {
+    padding: 15px;
+    border-radius: 18px;
+    max-height: 90vh;
+  }
+  .modal-kpis {
+    grid-template-columns: 1.3fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .modal-kpi-box {
+    padding: 9px 11px;
+  }
+  .modal-kpi-box strong {
+    font-size: 1.06rem;
+  }
+  .modal-filters-grid {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .modal-select,
+  .modal-search-input {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+  .modal-status-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .modal-status-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .modal-status-pill {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+  }
+  .modal-apt-card {
+    padding: 11px;
+    gap: 8px;
+  }
+  .modal-apt-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .modal-tech-controls {
+    flex-direction: row;
+    align-items: center;
+  }
+  .btn-save-tech {
+    padding: 7px 10px;
+    font-size: 0.7rem;
+  }
+}
+
+.phone-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.phone-stage-toolbar {
+  width: min(390px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bio-url-pill {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-expand-bio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-metallic);
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--accent-1);
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.btn-expand-bio:hover {
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #07070A !important;
+}
+
+.dash-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lock-mini-tag {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #07070A !important;
+}
+
+/* Overlay Tela Cheia: Link Real na Bio */
+.bio-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: radial-gradient(circle at 50% 15%, var(--radial-bg), #050507 65%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px 24px;
+  overflow-y: auto;
+}
+
+.bio-fullscreen-overlay[hidden] {
+  display: none;
+}
+
+.bio-fullscreen-topbar {
+  width: min(520px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bio-browser-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #111116;
+  border: 1px solid var(--border-metallic);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.78rem;
+  color: var(--text-main);
+}
+
+.bio-browser-bar span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-close-fullscreen {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #16161D;
+  color: #F4F4F6;
+  font-family: var(--font-tech);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bio-fullscreen-mount {
+  width: min(430px, 100%);
+  display: flex;
+  justify-content: center;
+}
+
+.bio-fullscreen-mount .smartphone-frame {
+  width: 100%;
+}
+
+/* Modal Estúdio do Dono (Fotos & Serviços PRO) */
+.studio-pro-banner {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(14, 14, 19, 0.96));
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.studio-pro-banner strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--accent-1);
+  margin-bottom: 3px;
+}
+
+.studio-pro-banner span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  max-width: 500px;
+}
+
+.studio-unlock-btn {
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.studio-services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.studio-service-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-photo-slot {
+  height: 76px;
+  border-radius: 10px;
+  border: 1px dashed rgba(212, 175, 55, 0.38);
+  background: #07070B;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 10px;
+}
+
+.studio-photo-holo {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+
+.studio-photo-holo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.studio-photo-cta {
+  text-align: right;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.studio-photo-cta strong {
+  display: block;
+  color: var(--accent-1);
+  margin-bottom: 2px;
+}
+
+.studio-service-fields {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.studio-service-fields strong {
+  font-size: 0.84rem;
+}
+
+.studio-price-badge {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .studio-services-grid {
+    grid-template-columns: 1fr;
+  }
+  .bio-fullscreen-overlay {
+    padding: 10px 10px 20px;
+  }
 }
 
 /* =========================================================
@@ -2333,7 +3290,6 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   .cal-slot-occupied { flex-direction: column; align-items: flex-start; gap: 6px; }
   .cal-slot-right { width: 100%; justify-content: space-between; }
   .btn-finish-cut { min-height: 32px; padding: 5px 10px; }
-  button:not(.niche-btn):not(.cal-pro-pill):not(.deck-tab):not(.deck-day-btn):not(.phone-cal-day):not(.filter-pill):not(.btn-finish-cut),
   .btn-magnetic:not(.island-cta),
   .btn-holo-book,
   .btn-phone-primary,

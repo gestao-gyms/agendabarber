@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda Pro — Vitrine Holográfica &amp; Cyber-Agenda 360°</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3" />
   <meta
     name="description"
     content="Vitrine holográfica na bio, upsell automático, escudo Pix anti-furo e Cyber-Agenda 360° em tempo real."
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -93,7 +93,7 @@
           </div>
 
           <h1 class="hero-title metallic-text" id="hero-title">
-            SEU CORTE É ARTE. SUA AGENDA TEM QUE SER VIP.
+            Seu Corte é Arte. Sua Agenda Tem Que Ser VIP.
           </h1>
 
           <p class="hero-subtitle" id="hero-subtitle">
@@ -332,8 +332,14 @@
 
         <div class="dual-stage">
           <!-- ESQUERDA: SMARTPHONE INTERATIVO -->
-          <div class="phone-stage">
-            <div class="smartphone-frame">
+          <div class="phone-stage" id="phone-stage-slot">
+            <div class="phone-stage-toolbar">
+              <span class="bio-url-pill" id="bio-url-pill">🔗 agendapro.vip/cortefino</span>
+              <button type="button" class="btn-expand-bio" id="btn-expand-bio" title="Abrir em tela cheia como o link real na bio">
+                <span>⛶ Abrir Link em Tela Cheia</span>
+              </button>
+            </div>
+            <div class="smartphone-frame" id="smartphone-frame">
               <div class="phone-notch" aria-hidden="true"></div>
               <div class="phone-screen">
                 <div class="phone-shop-header">
@@ -344,14 +350,55 @@
                   </div>
                 </div>
 
-                <div class="phone-steps-bar" aria-label="Progresso do agendamento">
-                  <span class="step-pill active" data-step="1">1. Estilo</span>
-                  <span class="step-pill" data-step="2">2. Extra</span>
-                  <span class="step-pill" data-step="3">3. Horário</span>
-                  <span class="step-pill" data-step="4">4. Ticket</span>
+                <!-- Navegação Interna do App do Cliente -->
+                <div class="phone-app-nav" id="phone-app-nav" role="tablist" aria-label="Modo do aplicativo do cliente">
+                  <button type="button" class="phone-nav-tab active" id="phone-tab-book" data-phone-view="book" role="tab" aria-selected="true">
+                    <span id="phone-tab-book-label">Agendar Corte</span>
+                  </button>
+                  <button type="button" class="phone-nav-tab" id="phone-tab-history" data-phone-view="history" role="tab" aria-selected="false">
+                    <span id="phone-tab-history-label">Meus Agendamentos &amp; Histórico</span>
+                    <span class="phone-nav-badge" id="phone-upcoming-badge">1</span>
+                  </button>
                 </div>
 
-                <div class="phone-body" id="phone-body"></div>
+                <!-- VIEW 1: FLUXO DE AGENDAMENTO (4 ETAPAS) -->
+                <div class="phone-view" id="phone-booking-view">
+                  <div class="phone-steps-bar" aria-label="Progresso do agendamento">
+                    <span class="step-pill active" data-step="1">1. Estilo</span>
+                    <span class="step-pill" data-step="2">2. Extra</span>
+                    <span class="step-pill" data-step="3">3. Horário</span>
+                    <span class="step-pill" data-step="4">4. Ticket</span>
+                  </div>
+
+                  <!-- Banner Contextual de Reagendamento (Etapa 3) -->
+                  <div class="reschedule-banner" id="reschedule-mode-banner" hidden>
+                    <div>
+                      <strong>Modo Reagendamento</strong>
+                      <span id="reschedule-mode-text">Escolha o novo dia e horário.</span>
+                    </div>
+                    <button type="button" class="btn-cancel-reschedule" id="btn-cancel-reschedule">
+                      Cancelar remarcação
+                    </button>
+                  </div>
+
+                  <div class="phone-body" id="phone-body"></div>
+                </div>
+
+                <!-- VIEW 2: MEUS AGENDAMENTOS & HISTÓRICO + CARTÃO FIDELIDADE -->
+                <div class="phone-view" id="phone-history-view" hidden>
+                  <div class="loyalty-card" id="phone-loyalty-card"></div>
+
+                  <div class="phone-subtabs" role="tablist" aria-label="Filtrar meus agendamentos">
+                    <button type="button" class="phone-subtab active" data-phone-subtab="upcoming" role="tab" aria-selected="true">
+                      Próximos Horários
+                    </button>
+                    <button type="button" class="phone-subtab" data-phone-subtab="past" role="tab" aria-selected="false">
+                      Histórico Passado
+                    </button>
+                  </div>
+
+                  <div class="phone-history-list" id="phone-history-list"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -364,9 +411,16 @@
                   <span class="dash-label">CYBER-AGENDA 360° • TEMPO REAL</span>
                   <h3 id="dash-shop-title">Controle Barbearia Corte Fino</h3>
                 </div>
-                <button type="button" class="btn-dash-secondary" id="btn-open-history">
-                  Meus Agendamentos
-                </button>
+                <div class="dash-topbar-actions">
+                  <button type="button" class="btn-dash-secondary" id="btn-open-catalog-studio">
+                    <span>📸 Fotos &amp; Serviços</span>
+                    <span class="lock-mini-tag">PRO</span>
+                  </button>
+                  <button type="button" class="btn-dash-secondary" id="btn-open-history">
+                    <span class="btn-dash-icon" id="icon-history-btn" aria-hidden="true"></span>
+                    <span>Histórico &amp; Clientes</span>
+                  </button>
+                </div>
               </div>
 
               <div class="dash-kpis">
@@ -415,23 +469,28 @@
           </div>
         </div>
 
-        <!-- CARTÃO BLACK EDITION (LOGO ABAIXO DO PALCO DUPLO) -->
+        <!-- CARTÃO BLACK EDITION (OFERTA PLANO FUNDADOR) -->
         <div class="black-card-showcase" id="plano-vip">
           <div class="barber-pole-trim" aria-hidden="true"></div>
           <div class="black-card-inner">
             <div class="black-card-info">
-              <span class="vip-badge" id="vip-badge">CARTÃO BLACK EDITION • VAGAS LIMITADAS</span>
-              <h2 class="vip-title" id="vip-title">Agenda Pro Black Edition</h2>
+              <span class="vip-badge" id="vip-badge">OFERTA DE LANÇAMENTO • PLANO FUNDADOR (20% OFF)</span>
+              <h2 class="vip-title" id="vip-title">AgendaBarber PRO • Plano Fundador</h2>
+              <p class="vip-founder-desc" id="vip-founder-desc">
+                Mais barato que os sistemas comuns, com Histórico Inteligente, Cartão Fidelidade e Migração Grátis da sua agenda atual.
+              </p>
               <ul class="vip-perks" id="vip-perks"></ul>
             </div>
 
             <div class="black-card-pricing">
+              <span class="price-anchor" id="vip-anchor">De R$ 99,90/mês por</span>
               <div class="price-lock">
-                <span class="price-value" id="vip-price">R$ 69</span>
+                <span class="price-value" id="vip-price">R$ 80,00</span>
                 <span class="price-period" id="vip-period">/mês</span>
               </div>
+              <span class="price-install-note" id="vip-install-note">sem taxa de instalação</span>
               <a
-                href="https://wa.me/?text=Ol%C3%A1!"
+                href="https://wa.me/5571986030162?text=Ol%C3%A1!"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-magnetic btn-gold vip-cta"
@@ -468,20 +527,98 @@
     </div>
   </footer>
 
-  <!-- Modal: Meus Agendamentos -->
+  <!-- Modal Completo: Histórico & Clientes -->
   <div class="modal-backdrop" id="history-modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head">
-        <h3 id="modal-title">Meus Agendamentos Salvos</h3>
+        <div>
+          <span class="dash-label">GESTÃO DE BANCADA &amp; MEMÓRIA DO CLIENTE</span>
+          <h3 id="modal-title">Histórico &amp; Clientes</h3>
+        </div>
         <button type="button" class="modal-close" id="btn-close-modal" aria-label="Fechar">✕</button>
       </div>
-      <input
-        type="search"
-        id="modal-search-input"
-        class="modal-search-input"
-        placeholder="Filtrar por telefone ou nome..."
-      />
+
+      <!-- Barra de KPIs do Filtro -->
+      <div class="modal-kpis">
+        <div class="modal-kpi-box highlight">
+          <span>Faturamento Acumulado (Filtro)</span>
+          <strong id="modal-kpi-revenue">R$ 0,00</strong>
+        </div>
+        <div class="modal-kpi-box">
+          <span>Atendimentos Encontrados</span>
+          <strong id="modal-kpi-count">0</strong>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros Combinados -->
+      <div class="modal-filters-grid">
+        <input
+          type="search"
+          id="modal-search-input"
+          class="modal-search-input"
+          placeholder="Buscar por nome ou telefone..."
+        />
+        <select id="modal-filter-day" class="modal-select" aria-label="Filtrar por dia"></select>
+        <select id="modal-filter-time" class="modal-select" aria-label="Filtrar por horário"></select>
+        <select id="modal-filter-barber" class="modal-select" aria-label="Filtrar por profissional"></select>
+      </div>
+
+      <div class="modal-status-pills" id="modal-filter-status" role="group" aria-label="Filtrar por status">
+        <button type="button" class="modal-status-pill active" data-status-filter="all">Todos</button>
+        <button type="button" class="modal-status-pill" data-status-filter="confirmed">Confirmado</button>
+        <button type="button" class="modal-status-pill" data-status-filter="completed">Concluído</button>
+        <button type="button" class="modal-status-pill" data-status-filter="canceled">Cancelado</button>
+      </div>
+
       <div class="modal-body" id="modal-history-list"></div>
+    </div>
+  </div>
+
+  <!-- Overlay Tela Cheia: Experiência Link Real na Bio -->
+  <div class="bio-fullscreen-overlay" id="bio-fullscreen-overlay" hidden>
+    <div class="bio-fullscreen-topbar">
+      <div class="bio-browser-bar">
+        <span class="bio-lock-dot" aria-hidden="true">🔒</span>
+        <span id="bio-fullscreen-url">agendapro.vip/cortefino</span>
+      </div>
+      <button type="button" class="btn-close-fullscreen" id="btn-close-fullscreen">
+        ✕ Voltar ao Site
+      </button>
+    </div>
+    <div class="bio-fullscreen-mount" id="bio-fullscreen-mount"></div>
+  </div>
+
+  <!-- Modal: Estúdio do Dono (Prévia de Edição de Fotos & Serviços) -->
+  <div class="modal-backdrop" id="catalog-studio-modal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="studio-modal-title">
+      <div class="modal-head">
+        <div>
+          <span class="dash-label">PAINEL DO DONO • CATÁLOGO PERSONALIZÁVEL</span>
+          <h3 id="studio-modal-title">Fotos Reais, Preços &amp; Estilos</h3>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-studio" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="studio-pro-banner">
+        <div>
+          <strong>🔒 Recurso Exclusivo para Assinantes (Plano Fundador)</strong>
+          <span>
+            Ao ativar sua conta, você envia fotos reais dos seus cortes (Social, Degradê, Nevou, Barba),
+            edita valores, duração e ativa ou pausa serviços com 1 clique.
+          </span>
+        </div>
+        <a
+          href="https://wa.me/5571986030162"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-magnetic btn-gold studio-unlock-btn"
+          id="btn-studio-unlock"
+        >
+          <span>Liberar Edição Agora</span>
+        </a>
+      </div>
+
+      <div class="studio-services-grid" id="studio-services-grid"></div>
     </div>
   </div>
 

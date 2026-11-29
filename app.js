@@ -1,16 +1,38 @@
-// app.js — Motor interativo Holo-Barber Dark Luxury + Hologramas Wireframe
+// app.js — Motor reativo Holo Dark Luxury: Histórico, 4 Fluxos WOW, Cyber-Agenda 360° e Chameleon Engine
 import { UI_ICONS, WATERMARK_SVGS } from './icons.js';
-import { THEME_DATA, SHOP_CONFIG, CALENDAR_SLOTS } from './data.js';
+import {
+  THEME_DATA,
+  SHOP_CONFIG,
+  CALENDAR_SLOTS,
+  normalizePhone,
+  normalizeText,
+  getClientProfileKey
+} from './data.js';
 import { HOLOGRAMS } from './holograms.js';
 
-const STORAGE_KEY = 'agendabarber_pro_appointments_v5';
+const STORAGE_KEY = 'agenda_pro_state_v6';
+const LEGACY_KEYS = [
+  'agendabarber_pro_appointments_v5',
+  'agendabarber_pro_appointments_v4',
+  'agendabarber_pro_appointments_v3',
+  'navalha_pro_appointments_v2',
+  'navalha_pro_appointments_v1'
+];
 
 const state = {
   theme: 'barber',
   activeCategory: 'all',
   botConfirmed: false,
   radarSentIds: new Set(),
+  store: {
+    byTheme: {
+      barber: { appointments: [], clientProfiles: {} },
+      salon: { appointments: [], clientProfiles: {} }
+    }
+  },
   appointments: [],
+  clientProfiles: {},
+  justEarnedLoyalty: false,
   calendar: {
     selectedDayId: 'dom',
     proFilter: 'all'
@@ -20,6 +42,8 @@ const state = {
     selectedDayId: 'dom'
   },
   phone: {
+    view: 'book', // 'book' | 'history'
+    historySubtab: 'upcoming', // 'upcoming' | 'past'
     step: 1,
     serviceId: null,
     upsellIds: new Set(),
@@ -28,15 +52,24 @@ const state = {
     slot: '17:00',
     clientName: '',
     clientPhone: '',
-    lastTicket: null
+    lastTicket: null,
+    reschedulingBookingId: null,
+    repeatToast: ''
+  },
+  modalFilters: {
+    query: '',
+    dayId: 'all',
+    time: 'all',
+    barber: 'all',
+    status: 'all'
   }
 };
 
 const formatBRL = (value) =>
-  value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const maskPhoneBR = (raw) => {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 2) return digits;
   if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
@@ -44,41 +77,214 @@ const maskPhoneBR = (raw) => {
 
 const getThemeData = () => THEME_DATA[state.theme];
 
+function mapLegacyStatus(status) {
+  if (status === 'done' || status === 'completed') return 'completed';
+  if (status === 'canceled') return 'canceled';
+  return 'confirmed';
+}
+
+function normalizeAppointment(raw, themeName) {
+  const data = THEME_DATA[themeName];
+  const dayObj =
+    data.calendarDays.find((d) => d.id === raw.dayId || d.dayKey === raw.dayKey) ||
+    data.calendarDays[0];
+  const svcObj =
+    data.services.find(
+      (s) => s.id === raw.serviceId || normalizeText(raw.serviceName || raw.service).includes(normalizeText(s.shortName))
+    ) || data.services[0];
+  const proObj =
+    data.professionals.find((p) => p.id === raw.barberId || p.name === (raw.barberName || raw.professional)) ||
+    data.professionals[0];
+
+  return {
+    id: raw.id || `apt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    clientName: raw.clientName || raw.client || 'Cliente VIP',
+    clientPhone: raw.clientPhone || raw.phone || '(11) 99876-5432',
+    serviceId: raw.serviceId || svcObj.id,
+    serviceName: raw.serviceName || raw.service || svcObj.shortName,
+    extras: Array.isArray(raw.extras) ? raw.extras : [],
+    barberId: raw.barberId || proObj.id,
+    barberName: raw.barberName || raw.professional || proObj.name,
+    dayKey: raw.dayKey || dayObj.dayKey,
+    dayId: raw.dayId || dayObj.id,
+    dayLabel: raw.dayLabel || dayObj.label,
+    weekdayName: raw.weekdayName || dayObj.weekdayName,
+    dateFormatted: raw.dateFormatted || dayObj.dateFormatted,
+    time: raw.time || '17:00',
+    price: Number(raw.price ?? raw.total ?? svcObj.price),
+    status: mapLegacyStatus(raw.status),
+    paymentTag: raw.paymentTag || raw.badge || (svcObj.requiresPix ? 'Pix Pago' : 'WhatsApp'),
+    createdAt: raw.createdAt || Date.now(),
+    isNewNow: Boolean(raw.isNewNow),
+    isRescheduled: Boolean(raw.isRescheduled)
+  };
+}
+
+function getFullServiceDisplay(apt) {
+  const extras = Array.isArray(apt.extras) ? apt.extras : [];
+  if (extras.length === 0) return apt.serviceName;
+  const extraNames = extras.map((e) => e.name).join(' + ');
+  if (normalizeText(apt.serviceName).includes(normalizeText(extras[0].name))) {
+    return apt.serviceName;
+  }
+  return `${apt.serviceName} + ${extraNames}`;
+}
+
 /* =========================================================
-   PERSISTÊNCIA LOCALSTORAGE
+   PERSISTÊNCIA LOCALSTORAGE (FONTE ÚNICA DA VERDADE + MIGRAÇÃO)
    ========================================================= */
-function loadAppointments() {
+function buildDefaultThemeState(themeName) {
+  const data = THEME_DATA[themeName];
+  return {
+    appointments: structuredClone(data.initialAppointments).map((a) =>
+      normalizeAppointment(a, themeName)
+    ),
+    clientProfiles: structuredClone(data.initialClientProfiles || {})
+  };
+}
+
+function loadPersistentState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        state.appointments = parsed;
+      if (parsed?.byTheme?.barber && parsed?.byTheme?.salon) {
+        state.store.byTheme.barber = {
+          appointments: (parsed.byTheme.barber.appointments || []).map((a) =>
+            normalizeAppointment(a, 'barber')
+          ),
+          clientProfiles: parsed.byTheme.barber.clientProfiles || {}
+        };
+        state.store.byTheme.salon = {
+          appointments: (parsed.byTheme.salon.appointments || []).map((a) =>
+            normalizeAppointment(a, 'salon')
+          ),
+          clientProfiles: parsed.byTheme.salon.clientProfiles || {}
+        };
         return;
       }
     }
   } catch {
-    // Fallback silencioso
+    // Fallback para seed inicial
   }
-  state.appointments = structuredClone(getThemeData().initialAppointments);
+
+  state.store.byTheme.barber = buildDefaultThemeState('barber');
+  state.store.byTheme.salon = buildDefaultThemeState('salon');
+
+  // Migração segura de chaves antigas do localStorage
+  for (const legacyKey of LEGACY_KEYS) {
+    try {
+      const rawLegacy = localStorage.getItem(legacyKey);
+      if (!rawLegacy) continue;
+      const parsedLegacy = JSON.parse(rawLegacy);
+      if (!Array.isArray(parsedLegacy)) continue;
+      const existingIds = new Set(state.store.byTheme.barber.appointments.map((a) => a.id));
+      parsedLegacy.forEach((item) => {
+        if (item && item.id && !existingIds.has(item.id) && String(item.id).startsWith('apt-17')) {
+          state.store.byTheme.barber.appointments.unshift(normalizeAppointment(item, 'barber'));
+        }
+      });
+      break;
+    } catch {
+      // Ignora chave corrompida
+    }
+  }
+  savePersistentState();
 }
 
-function saveAppointments() {
+function savePersistentState() {
+  state.store.byTheme[state.theme] = {
+    appointments: state.appointments,
+    clientProfiles: state.clientProfiles
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.appointments));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.store));
   } catch {
-    // Ignora falha de quota
+    // Ignora falha silenciosa de quota
   }
 }
 
 /* =========================================================
-   MOTOR DE TEMA DINÂMICO (BARBER / SALON)
+   PERFIS DE CLIENTE, FICHA TÉCNICA & FIDELIDADE
+   ========================================================= */
+function findClientProfile(phone, name) {
+  const byTel = getClientProfileKey(phone, '');
+  if (byTel.startsWith('tel:') && state.clientProfiles[byTel]) {
+    return { key: byTel, profile: state.clientProfiles[byTel] };
+  }
+  const byName = `name:${normalizeText(name)}`;
+  if (state.clientProfiles[byName]) {
+    return { key: byName, profile: state.clientProfiles[byName] };
+  }
+  const matchedEntry = Object.entries(state.clientProfiles).find(
+    ([, prof]) => normalizeText(prof.name) === normalizeText(name)
+  );
+  if (matchedEntry) {
+    return { key: matchedEntry[0], profile: matchedEntry[1] };
+  }
+  return null;
+}
+
+function upsertClientProfile(phone, name, updater) {
+  const found = findClientProfile(phone, name);
+  const key = found ? found.key : getClientProfileKey(phone, name);
+  const current = found
+    ? found.profile
+    : {
+        name: name || 'Cliente VIP',
+        phone: phone || '',
+        technicalNote: '',
+        loyaltyCount: 0
+      };
+  const updated = { ...current, ...updater };
+  state.clientProfiles[key] = updated;
+  savePersistentState();
+  return updated;
+}
+
+function getActiveClientIdentity() {
+  const data = getThemeData();
+  const customName = (state.phone.clientName || '').trim();
+  const customPhone = (state.phone.clientPhone || '').trim();
+  return {
+    name: customName || data.activeDemoClient.name,
+    phone: customPhone || data.activeDemoClient.phone
+  };
+}
+
+function isAppointmentForClient(apt, identity) {
+  const aptDigits = normalizePhone(apt.clientPhone);
+  const idDigits = normalizePhone(identity.phone);
+  if (aptDigits.length >= 8 && idDigits.length >= 8) {
+    return aptDigits === idDigits;
+  }
+  return normalizeText(apt.clientName) === normalizeText(identity.name);
+}
+
+function getClientLoyaltyCount(identity) {
+  const found = findClientProfile(identity.phone, identity.name);
+  if (found && typeof found.profile.loyaltyCount === 'number') {
+    return Math.max(0, Math.min(5, found.profile.loyaltyCount));
+  }
+  const completed = state.appointments.filter(
+    (a) => a.status === 'completed' && isAppointmentForClient(a, identity)
+  ).length;
+  return Math.min(5, completed);
+}
+
+/* =========================================================
+   MOTOR DE TEMA DINÂMICO (CHAMELEON ENGINE)
    ========================================================= */
 function applyTheme(themeName) {
   state.theme = themeName;
   state.activeCategory = 'all';
   state.botConfirmed = false;
   state.radarSentIds.clear();
+  state.justEarnedLoyalty = false;
+
+  const bucket = state.store.byTheme[themeName];
+  state.appointments = bucket.appointments;
+  state.clientProfiles = bucket.clientProfiles;
 
   const data = getThemeData();
   document.body.setAttribute('data-theme', themeName);
@@ -91,8 +297,8 @@ function applyTheme(themeName) {
   document.getElementById('brand-badge').textContent = data.brandBadge;
   document.getElementById('passport-logo-icon').innerHTML =
     themeName === 'barber' ? UI_ICONS.razorLogo : UI_ICONS.lotusLogo;
+  document.getElementById('icon-history-btn').innerHTML = UI_ICONS.calendar;
 
-  // Mini holograma animado no canto do Passaporte VIP
   document.getElementById('passport-mini-holo').innerHTML =
     themeName === 'barber' ? HOLOGRAMS.miniBarber() : HOLOGRAMS.miniSalon();
 
@@ -141,7 +347,7 @@ function applyTheme(themeName) {
   renderRadarList();
   updateCalculator();
 
-  // Seção 4: Palco Duplo + Cyber-Agenda 360° + Black Card
+  // Seção 4: Palco Duplo + Cyber-Agenda 360° + Cartão Black Fundador
   state.calendar.selectedDayId = data.calendarDays[0].id;
   state.calendar.proFilter = 'all';
   state.heroDeck.selectedDayId = data.calendarDays[0].id;
@@ -152,8 +358,12 @@ function applyTheme(themeName) {
   state.phone.upsellIds.clear();
   state.phone.step = 1;
   state.phone.lastTicket = null;
-  state.appointments = structuredClone(data.initialAppointments);
-  saveAppointments();
+  state.phone.reschedulingBookingId = null;
+  state.phone.repeatToast = '';
+  state.phone.clientName = '';
+  state.phone.clientPhone = '';
+
+  state.modalFilters = { query: '', dayId: 'all', time: 'all', barber: 'all', status: 'all' };
 
   renderHeroDeck();
 
@@ -161,15 +371,24 @@ function applyTheme(themeName) {
     themeName === 'barber' ? UI_ICONS.crestBarber : UI_ICONS.crestSalon;
   document.getElementById('phone-shop-name').textContent = data.shopName;
   document.getElementById('phone-shop-tag').textContent = `${data.shopTag} • Aberto agora`;
+  document.getElementById('phone-tab-book-label').textContent = data.labels.bookTab;
+  const bioSlug = themeName === 'barber' ? 'agendapro.vip/cortefino' : 'agendapro.vip/studiolumiere';
+  document.getElementById('bio-url-pill').textContent = `🔗 ${bioSlug}`;
+  document.getElementById('bio-fullscreen-url').textContent = bioSlug;
   document.getElementById('dash-shop-title').textContent = `Controle ${data.shopName}`;
   document.getElementById('dash-seats-label').textContent = data.dashSeatsLabel;
-  renderPhoneStep();
+
+  renderPhoneApp();
   renderDashboard();
 
+  // Plano Fundador R$ 80,00/mês
   document.getElementById('vip-badge').textContent = data.vipPlan.badge;
   document.getElementById('vip-title').textContent = data.vipPlan.title;
+  document.getElementById('vip-founder-desc').textContent = data.vipPlan.subBenefit;
+  document.getElementById('vip-anchor').textContent = data.vipPlan.anchorPrice;
   document.getElementById('vip-price').textContent = data.vipPlan.price;
   document.getElementById('vip-period').textContent = data.vipPlan.period;
+  document.getElementById('vip-install-note').textContent = data.vipPlan.installNote;
 
   const vipCta = document.getElementById('vip-cta');
   vipCta.querySelector('span').textContent = data.vipPlan.cta;
@@ -184,7 +403,7 @@ function applyTheme(themeName) {
 }
 
 /* =========================================================
-   HERO DECK DUPLO 3D (MINI-CALENDÁRIO + PASSAPORTE VIP)
+   HERO DECK DUPLO 3D
    ========================================================= */
 function setHeroDeckActive(target) {
   state.heroDeck.active = target;
@@ -209,7 +428,6 @@ function renderHeroDeck() {
   passportCard.classList.toggle('is-active', !isAgenda);
   passportCard.classList.toggle('is-back', isAgenda);
 
-  // Renderiza faixa de 7 dias
   const daysStrip = document.getElementById('hero-deck-days');
   daysStrip.innerHTML = data.calendarDays
     .map(
@@ -234,8 +452,11 @@ function renderHeroDeck() {
     });
   });
 
-  // Calcula vagas e 3 slots compactos do dia selecionado
-  const dayApts = state.appointments.filter((a) => a.dayId === state.heroDeck.selectedDayId);
+  const selectedHeroDay =
+    data.calendarDays.find((d) => d.id === state.heroDeck.selectedDayId) || data.calendarDays[0];
+  const dayApts = state.appointments.filter(
+    (a) => a.dateFormatted === selectedHeroDay.dateFormatted && a.status !== 'canceled'
+  );
   const freeSlots = CALENDAR_SLOTS.filter((s) => !dayApts.some((a) => a.time === s));
   const freeCount = freeSlots.length || 1;
   const targetFreeSlot = freeSlots[0] || data.heroDeckFreeSlot;
@@ -246,18 +467,18 @@ function renderHeroDeck() {
   const occ1 = dayApts[0]
     ? {
         time: dayApts[0].time,
-        client: dayApts[0].client,
-        service: dayApts[0].service.split('+')[0].trim(),
-        badge: dayApts[0].badge || 'Pix Pago'
+        client: dayApts[0].clientName,
+        service: dayApts[0].serviceName,
+        badge: dayApts[0].paymentTag || 'Pix Pago'
       }
     : data.heroDeckSlots.occupied1;
 
   const occ2 = dayApts[1]
     ? {
         time: dayApts[1].time,
-        client: dayApts[1].client,
-        service: dayApts[1].service.split('+')[0].trim(),
-        badge: dayApts[1].badge || 'Confirmado'
+        client: dayApts[1].clientName,
+        service: dayApts[1].serviceName,
+        badge: dayApts[1].paymentTag || 'Confirmado'
       }
     : data.heroDeckSlots.occupied2;
 
@@ -279,12 +500,14 @@ function renderHeroDeck() {
 
   document.getElementById('hero-deck-free-btn').addEventListener('click', (e) => {
     e.stopPropagation();
+    state.phone.view = 'book';
     state.phone.dayId = state.heroDeck.selectedDayId;
     state.phone.slot = targetFreeSlot;
     state.phone.lastTicket = null;
+    state.phone.reschedulingBookingId = null;
     state.phone.step = 3;
     state.calendar.selectedDayId = state.heroDeck.selectedDayId;
-    renderPhoneStep();
+    renderPhoneApp();
     renderCalendar();
     document.getElementById('palco-vivo').scrollIntoView({ behavior: 'smooth' });
   });
@@ -301,7 +524,6 @@ function initHeroDeck() {
     tab.addEventListener('click', () => setHeroDeckActive(tab.dataset.deckTarget));
   });
 
-  // Clicar no card de trás traz ele para a frente
   agendaCard.addEventListener('click', () => {
     if (state.heroDeck.active !== 'agenda') setHeroDeckActive('agenda');
   });
@@ -350,7 +572,7 @@ function bindHoloTilt(element) {
 }
 
 /* =========================================================
-   SEÇÃO 2: VITRINE HOLOGRÁFICA COM PROJEÇÕES WIREFRAME
+   SEÇÃO 2: VITRINE HOLOGRÁFICA
    ========================================================= */
 function renderCategoryFilters() {
   const container = document.getElementById('category-filters');
@@ -425,10 +647,13 @@ function renderHoloCards() {
 
   grid.querySelectorAll('[data-book-service]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      state.phone.view = 'book';
       state.phone.serviceId = btn.dataset.bookService;
-      state.phone.step = 2; // Vai direto para o Upsell já com o serviço selecionado
+      state.phone.step = 2;
       state.phone.lastTicket = null;
-      renderPhoneStep();
+      state.phone.reschedulingBookingId = null;
+      state.phone.repeatToast = '';
+      renderPhoneApp();
       document.getElementById('palco-vivo').scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -532,12 +757,300 @@ function renderRadarList() {
 }
 
 /* =========================================================
-   SEÇÃO 4: PALCO DUPLO AO VIVO (SMARTPHONE + PAINEL)
+   FLUXOS UX "WOW" #1, #3 E #4 NO SMARTPHONE DO CLIENTE
    ========================================================= */
+function getClientBookings(identity) {
+  return state.appointments
+    .filter((a) => isAppointmentForClient(a, identity))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+function repeatLastBooking(bookingId) {
+  const data = getThemeData();
+  const identity = getActiveClientIdentity();
+  const target =
+    (bookingId && state.appointments.find((a) => a.id === bookingId)) ||
+    getClientBookings(identity).find((a) => a.status === 'completed') ||
+    getClientBookings(identity)[0];
+
+  if (!target) return;
+
+  const svc = data.services.find((s) => s.id === target.serviceId) || data.services[0];
+  const pro =
+    data.professionals.find((p) => p.id === target.barberId || p.name === target.barberName) ||
+    data.professionals[0];
+
+  state.phone.reschedulingBookingId = null;
+  state.phone.lastTicket = null;
+  state.phone.serviceId = svc.id;
+  state.phone.professionalId = pro.id;
+  state.phone.clientName = target.clientName;
+  state.phone.clientPhone = target.clientPhone;
+
+  state.phone.upsellIds.clear();
+  (target.extras || []).forEach((ex) => {
+    const up = data.upsells.find(
+      (u) => u.id === ex.id || normalizeText(u.short) === normalizeText(ex.name) || normalizeText(u.altShort) === normalizeText(ex.name)
+    );
+    if (up) state.phone.upsellIds.add(up.id);
+  });
+
+  state.phone.view = 'book';
+  state.phone.step = 3;
+  state.phone.repeatToast = 'Estilo e profissional carregados! Escolha apenas o novo dia e horário.';
+  renderPhoneApp();
+}
+
+function startReschedule(bookingId) {
+  const data = getThemeData();
+  const target = state.appointments.find((a) => a.id === bookingId);
+  if (!target) return;
+
+  const svc = data.services.find((s) => s.id === target.serviceId) || data.services[0];
+  const pro =
+    data.professionals.find((p) => p.id === target.barberId || p.name === target.barberName) ||
+    data.professionals[0];
+
+  state.phone.reschedulingBookingId = target.id;
+  state.phone.lastTicket = null;
+  state.phone.repeatToast = '';
+  state.phone.serviceId = svc.id;
+  state.phone.professionalId = pro.id;
+  state.phone.dayId = target.dayId;
+  state.phone.slot = target.time;
+  state.phone.clientName = target.clientName;
+  state.phone.clientPhone = target.clientPhone;
+
+  state.phone.upsellIds.clear();
+  (target.extras || []).forEach((ex) => {
+    const up = data.upsells.find(
+      (u) => u.id === ex.id || normalizeText(u.short) === normalizeText(ex.name) || normalizeText(u.altShort) === normalizeText(ex.name)
+    );
+    if (up) state.phone.upsellIds.add(up.id);
+  });
+
+  state.phone.view = 'book';
+  state.phone.step = 3;
+  renderPhoneApp();
+}
+
+function cancelBooking(bookingId) {
+  const target = state.appointments.find((a) => a.id === bookingId);
+  if (!target || target.status === 'canceled') return;
+  const wasCompleted = target.status === 'completed';
+  target.status = 'canceled';
+  target.isNewNow = false;
+
+  if (wasCompleted) {
+    const found = findClientProfile(target.clientPhone, target.clientName);
+    if (found) {
+      upsertClientProfile(target.clientPhone, target.clientName, {
+        loyaltyCount: Math.max(0, (found.profile.loyaltyCount || 0) - 1)
+      });
+    }
+  }
+
+  if (state.phone.lastTicket && state.phone.lastTicket.id === bookingId) {
+    state.phone.lastTicket = null;
+    state.phone.step = 1;
+  }
+  if (state.phone.reschedulingBookingId === bookingId) {
+    state.phone.reschedulingBookingId = null;
+  }
+
+  savePersistentState();
+  renderPhoneApp();
+  renderDashboard();
+  renderHeroDeck();
+}
+
+function toggleCompleteBooking(bookingId) {
+  const target = state.appointments.find((a) => a.id === bookingId);
+  if (!target || target.status === 'canceled') return;
+
+  const nextStatus = target.status === 'completed' ? 'confirmed' : 'completed';
+  target.status = nextStatus;
+  target.isNewNow = false;
+
+  const found = findClientProfile(target.clientPhone, target.clientName);
+  const currentLoyalty = found ? found.profile.loyaltyCount || 0 : 0;
+  const nextLoyalty =
+    nextStatus === 'completed'
+      ? Math.min(5, currentLoyalty + 1)
+      : Math.max(0, currentLoyalty - 1);
+
+  upsertClientProfile(target.clientPhone, target.clientName, {
+    loyaltyCount: nextLoyalty
+  });
+
+  if (nextStatus === 'completed') {
+    const identity = getActiveClientIdentity();
+    if (isAppointmentForClient(target, identity)) {
+      state.justEarnedLoyalty = true;
+    }
+  }
+
+  if (state.phone.lastTicket && state.phone.lastTicket.id === bookingId) {
+    state.phone.lastTicket = null;
+    state.phone.step = 1;
+  }
+  if (state.phone.reschedulingBookingId === bookingId) {
+    state.phone.reschedulingBookingId = null;
+  }
+
+  savePersistentState();
+  renderPhoneApp();
+  renderDashboard();
+  renderHeroDeck();
+}
+
+function renderPhoneApp() {
+  const identity = getActiveClientIdentity();
+  const clientBookings = getClientBookings(identity);
+  const upcomingCount = clientBookings.filter((a) => a.status === 'confirmed').length;
+
+  const badgeEl = document.getElementById('phone-upcoming-badge');
+  badgeEl.textContent = String(upcomingCount);
+  badgeEl.hidden = upcomingCount === 0;
+
+  const isBook = state.phone.view === 'book';
+  document.getElementById('phone-tab-book').classList.toggle('active', isBook);
+  document.getElementById('phone-tab-book').setAttribute('aria-selected', String(isBook));
+  document.getElementById('phone-tab-history').classList.toggle('active', !isBook);
+  document.getElementById('phone-tab-history').setAttribute('aria-selected', String(!isBook));
+
+  document.getElementById('phone-booking-view').hidden = !isBook;
+  document.getElementById('phone-history-view').hidden = isBook;
+
+  if (isBook) {
+    renderPhoneStep();
+  } else {
+    renderPhoneHistoryView();
+  }
+}
+
+function renderPhoneLoyaltyCard() {
+  const data = getThemeData();
+  const identity = getActiveClientIdentity();
+  const count = getClientLoyaltyCount(identity);
+  const stampIcon = state.theme === 'barber' ? UI_ICONS.crown : UI_ICONS.lotusLogo;
+  const unitLabel = count === 1 ? data.labels.loyaltyUnitSingular : data.labels.loyaltyUnitPlural;
+  const remaining = Math.max(0, 5 - count);
+
+  const stampsHtml = Array.from({ length: 5 }, (_, idx) => {
+    const earned = idx < count;
+    const animateClass = earned && idx === count - 1 && state.justEarnedLoyalty ? 'just-earned' : '';
+    return `<div class="loyalty-stamp ${earned ? 'is-earned' : ''} ${animateClass}" title="Selo ${idx + 1} de 5">${stampIcon}</div>`;
+  }).join('');
+
+  state.justEarnedLoyalty = false;
+
+  const footerMsg =
+    count >= 5
+      ? `<div class="loyalty-reward-unlocked">${data.labels.loyaltyRewardUnlocked}</div>`
+      : `<p class="loyalty-microcopy">${
+          remaining === 1
+            ? data.labels.loyaltyRewardMissing
+            : `Faltam ${remaining} ${data.labels.loyaltyRewardProgress}`
+        }</p>`;
+
+  document.getElementById('phone-loyalty-card').innerHTML = `
+    <div class="loyalty-head">
+      <span class="loyalty-title">✦ CARTÃO FIDELIDADE VIP</span>
+      <span class="loyalty-counter">${count} de 5 ${unitLabel}</span>
+    </div>
+    <div class="loyalty-stamps-grid">${stampsHtml}</div>
+    ${footerMsg}
+  `;
+}
+
+function renderPhoneHistoryView() {
+  const data = getThemeData();
+  const identity = getActiveClientIdentity();
+  renderPhoneLoyaltyCard();
+
+  document.querySelectorAll('.phone-subtab').forEach((tab) => {
+    const active = tab.dataset.phoneSubtab === state.phone.historySubtab;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+
+  const allMine = getClientBookings(identity);
+  const items =
+    state.phone.historySubtab === 'upcoming'
+      ? allMine.filter((a) => a.status === 'confirmed')
+      : allMine.filter((a) => a.status === 'completed' || a.status === 'canceled');
+
+  const listEl = document.getElementById('phone-history-list');
+  if (items.length === 0) {
+    listEl.innerHTML = `<p style="color:var(--text-muted);font-size:0.78rem;padding:12px 4px;text-align:center;">Nenhum registro nesta aba ainda.</p>`;
+    return;
+  }
+
+  const statusLabels = {
+    confirmed: 'Confirmado',
+    completed: 'Concluído',
+    canceled: 'Cancelado'
+  };
+
+  listEl.innerHTML = items
+    .map((apt) => {
+      const fullService = getFullServiceDisplay(apt);
+      const actionsHtml =
+        apt.status === 'confirmed'
+          ? `
+            <div class="phone-history-actions">
+              <button type="button" class="btn-reschedule" data-reschedule-id="${apt.id}">
+                Remarcar Horário
+              </button>
+              <button type="button" class="btn-client-cancel" data-client-cancel-id="${apt.id}">
+                Cancelar
+              </button>
+            </div>
+          `
+          : apt.status === 'completed'
+            ? `
+              <div class="phone-history-actions">
+                <button type="button" class="btn-quick-repeat" data-repeat-id="${apt.id}">
+                  ${data.labels.repeatBtn}
+                </button>
+              </div>
+            `
+            : '';
+
+      return `
+        <div class="phone-history-card">
+          <div class="phone-history-top">
+            <span class="phone-history-date">${apt.weekdayName}, ${apt.dateFormatted} às ${apt.time}</span>
+            <span class="status-pill ${apt.status}">${statusLabels[apt.status]}</span>
+          </div>
+          <div class="phone-history-service">${fullService}</div>
+          <div class="phone-history-meta">
+            <span>Com ${apt.barberName}</span>
+            <strong style="color:var(--accent-1);font-family:'Space Grotesk',sans-serif;">${formatBRL(apt.price)}</strong>
+          </div>
+          ${actionsHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-reschedule-id]').forEach((btn) => {
+    btn.addEventListener('click', () => startReschedule(btn.dataset.rescheduleId));
+  });
+  listEl.querySelectorAll('[data-client-cancel-id]').forEach((btn) => {
+    btn.addEventListener('click', () => cancelBooking(btn.dataset.clientCancelId));
+  });
+  listEl.querySelectorAll('[data-repeat-id]').forEach((btn) => {
+    btn.addEventListener('click', () => repeatLastBooking(btn.dataset.repeatId));
+  });
+}
+
 function renderPhoneStep() {
   const data = getThemeData();
   const body = document.getElementById('phone-body');
   const step = state.phone.step;
+  const rescheduleBanner = document.getElementById('reschedule-mode-banner');
 
   document.querySelectorAll('.step-pill').forEach((pill) => {
     pill.classList.toggle('active', Number(pill.dataset.step) === step);
@@ -548,6 +1061,18 @@ function renderPhoneStep() {
   const selectedUpsells = data.upsells.filter((u) => state.phone.upsellIds.has(u.id));
   const totalValue =
     selectedService.price + selectedUpsells.reduce((acc, u) => acc + u.price, 0);
+
+  // Banner Modo Reagendamento na Etapa 3
+  const reschedulingApt = state.phone.reschedulingBookingId
+    ? state.appointments.find((a) => a.id === state.phone.reschedulingBookingId)
+    : null;
+  if (step === 3 && reschedulingApt) {
+    rescheduleBanner.hidden = false;
+    document.getElementById('reschedule-mode-text').textContent =
+      `${reschedulingApt.serviceName} (${reschedulingApt.dayLabel} • ${reschedulingApt.time})`;
+  } else {
+    rescheduleBanner.hidden = true;
+  }
 
   if (step === 1) {
     const svcIcon = state.theme === 'barber' ? UI_ICONS.razorLogo : UI_ICONS.lotusLogo;
@@ -589,6 +1114,8 @@ function renderPhoneStep() {
 
   const resolveUpsellLabel = (up) =>
     up.altFor === selectedService.id && up.altLabel ? up.altLabel : up.label;
+  const resolveUpsellShort = (up) =>
+    up.altFor === selectedService.id && up.altShort ? up.altShort : up.short;
 
   if (step === 2) {
     body.innerHTML = `
@@ -641,8 +1168,27 @@ function renderPhoneStep() {
   }
 
   if (step === 3) {
+    const proSelected =
+      data.professionals.find((p) => p.id === state.phone.professionalId) || data.professionals[0];
+    const currentDayObj =
+      data.calendarDays.find((d) => d.id === state.phone.dayId) || data.calendarDays[0];
+    const dayBusySlots = state.appointments
+      .filter(
+        (a) =>
+          a.dateFormatted === currentDayObj.dateFormatted &&
+          a.status !== 'canceled' &&
+          a.barberName === proSelected.name &&
+          a.id !== state.phone.reschedulingBookingId
+      )
+      .map((a) => a.time);
+
+    const toastHtml = state.phone.repeatToast
+      ? `<div class="phone-repeat-toast">${state.phone.repeatToast}</div>`
+      : '';
+
     body.innerHTML = `
-      <strong style="font-size:0.8rem;">Profissional</strong>
+      ${toastHtml}
+      <strong style="font-size:0.8rem;">${data.labels.proLabel}</strong>
       <div class="phone-chip-grid">
         ${data.professionals
           .map(
@@ -671,20 +1217,31 @@ function renderPhoneStep() {
 
       <strong style="font-size:0.8rem;">Horário Livre</strong>
       <div class="phone-chip-grid" style="grid-template-columns:repeat(3,1fr);">
-        ${CALENDAR_SLOTS
-          .map(
-            (slot) => `
-            <button type="button" class="phone-chip ${slot === state.phone.slot ? 'selected' : ''}" data-pick-slot="${slot}">
-              ${slot}
+        ${CALENDAR_SLOTS.map((slot) => {
+          const isCurrentOld =
+            reschedulingApt &&
+            reschedulingApt.dayId === state.phone.dayId &&
+            reschedulingApt.time === slot;
+          const isBusy = dayBusySlots.includes(slot);
+          const isSelected = slot === state.phone.slot;
+          return `
+            <button
+              type="button"
+              class="phone-chip ${isSelected ? 'selected' : ''} ${isCurrentOld ? 'is-current-slot' : ''}"
+              data-pick-slot="${slot}"
+              ${isBusy ? 'style="opacity:0.45;" title="Horário ocupado neste profissional"' : ''}
+            >
+              ${slot}${isCurrentOld ? ' • Atual' : ''}
             </button>
-          `
-          )
-          .join('')}
+          `;
+        }).join('')}
       </div>
 
       <div class="phone-nav-row">
         <button type="button" class="btn-phone-back" id="phone-back-3">←</button>
-        <button type="button" class="btn-phone-primary" id="phone-next-3">Finalizar →</button>
+        <button type="button" class="btn-phone-primary" id="phone-next-3">
+          ${reschedulingApt ? 'Confirmar Novo Horário ✓' : 'Finalizar →'}
+        </button>
       </div>
     `;
 
@@ -710,10 +1267,39 @@ function renderPhoneStep() {
     );
 
     document.getElementById('phone-back-3').addEventListener('click', () => {
+      state.phone.repeatToast = '';
       state.phone.step = 2;
       renderPhoneStep();
     });
+
     document.getElementById('phone-next-3').addEventListener('click', () => {
+      state.phone.repeatToast = '';
+      if (reschedulingApt) {
+        const dayObj =
+          data.calendarDays.find((d) => d.id === state.phone.dayId) || data.calendarDays[0];
+        reschedulingApt.barberId = proSelected.id;
+        reschedulingApt.barberName = proSelected.name;
+        reschedulingApt.dayId = dayObj.id;
+        reschedulingApt.dayKey = dayObj.dayKey;
+        reschedulingApt.dayLabel = dayObj.label;
+        reschedulingApt.weekdayName = dayObj.weekdayName;
+        reschedulingApt.dateFormatted = dayObj.dateFormatted;
+        reschedulingApt.time = state.phone.slot;
+        reschedulingApt.status = 'confirmed';
+        reschedulingApt.isNewNow = true;
+        reschedulingApt.isRescheduled = true;
+
+        state.phone.lastTicket = reschedulingApt;
+        state.phone.reschedulingBookingId = null;
+        state.phone.step = 4;
+        state.calendar.selectedDayId = dayObj.id;
+        state.calendar.proFilter = 'all';
+        savePersistentState();
+        renderPhoneApp();
+        renderDashboard(true);
+        renderHeroDeck();
+        return;
+      }
       state.phone.step = 4;
       renderPhoneStep();
     });
@@ -722,20 +1308,22 @@ function renderPhoneStep() {
 
   if (state.phone.lastTicket) {
     const t = state.phone.lastTicket;
+    const fullService = getFullServiceDisplay(t);
+    const fullDateLabel = `${t.weekdayName}, ${t.dateFormatted} às ${t.time}`;
     const waMsg = encodeURIComponent(
-      `Olá! Acabei de agendar *${t.service}* com *${t.professional}* para *${t.day} às ${t.time}* (${formatBRL(t.total)}).`
+      `Olá! ${t.isRescheduled ? 'Reagendei' : 'Acabei de agendar'} *${fullService}* com *${t.barberName}* para *${fullDateLabel}* (${formatBRL(t.price)}).`
     );
 
     body.innerHTML = `
       <div class="holo-ticket">
         <span style="font-family:var(--font-tech);font-size:0.68rem;color:var(--accent-1);">
-          ✦ TICKET VIP CONFIRMADO
+          ${t.isRescheduled ? '✦ REAGENDADO COM SUCESSO' : '✦ TICKET VIP CONFIRMADO'}
         </span>
-        <strong>${t.client}</strong>
-        <small style="color:var(--text-muted)">${t.service}</small>
-        <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-top:4px;">
-          <span>${t.professional} • ${t.day} ${t.time}</span>
-          <strong style="color:#74f29d">${formatBRL(t.total)}</strong>
+        <strong>${t.clientName}</strong>
+        <small style="color:var(--text-muted)">${fullService}</small>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;margin-top:4px;">
+          <span>${t.barberName} • ${fullDateLabel}</span>
+          <strong style="color:#74f29d;white-space:nowrap;">${formatBRL(t.price)}</strong>
         </div>
       </div>
 
@@ -757,7 +1345,7 @@ function renderPhoneStep() {
       state.phone.lastTicket = null;
       state.phone.step = 1;
       state.phone.upsellIds.clear();
-      renderPhoneStep();
+      renderPhoneApp();
     });
     return;
   }
@@ -768,7 +1356,7 @@ function renderPhoneStep() {
       type="text"
       id="input-client-name"
       class="phone-input"
-      placeholder="Ex: Lucas Mendes"
+      placeholder="Ex: ${data.activeDemoClient.name}"
       value="${state.phone.clientName}"
     />
 
@@ -777,7 +1365,7 @@ function renderPhoneStep() {
       type="tel"
       id="input-client-phone"
       class="phone-input"
-      placeholder="(11) 99999-9999"
+      placeholder="${data.activeDemoClient.phone}"
       value="${state.phone.clientPhone}"
     />
 
@@ -810,50 +1398,61 @@ function renderPhoneStep() {
   });
 
   document.getElementById('phone-confirm-btn').addEventListener('click', () => {
-    const cleanName = (state.phone.clientName || '').trim() || 'Cliente VIP';
-    const cleanPhone = (state.phone.clientPhone || '').trim() || '(11) 99876-5432';
+    const cleanName = (state.phone.clientName || '').trim() || data.activeDemoClient.name;
+    const cleanPhone = (state.phone.clientPhone || '').trim() || data.activeDemoClient.phone;
     const pro =
       data.professionals.find((p) => p.id === state.phone.professionalId) || data.professionals[0];
     const dayObj =
       data.calendarDays.find((d) => d.id === state.phone.dayId) || data.calendarDays[0];
-    const extraText = selectedUpsells
-      .map((u) => resolveUpsellLabel(u).replace('+ ', ''))
-      .join(' + ');
-    const fullService = extraText
-      ? `${selectedService.shortName} + ${extraText}`
-      : selectedService.shortName;
+
+    const extrasList = selectedUpsells.map((u) => ({
+      id: u.id,
+      name: resolveUpsellShort(u),
+      price: u.price
+    }));
 
     const newApt = {
       id: `apt-${Date.now()}`,
-      client: cleanName,
-      phone: cleanPhone,
-      service: fullService,
-      professional: pro.name,
+      clientName: cleanName,
+      clientPhone: cleanPhone,
+      serviceId: selectedService.id,
+      serviceName: selectedService.shortName,
+      extras: extrasList,
+      barberId: pro.id,
+      barberName: pro.name,
+      dayKey: dayObj.dayKey,
       dayId: dayObj.id,
-      day: dayObj.label,
+      dayLabel: dayObj.label,
+      weekdayName: dayObj.weekdayName,
+      dateFormatted: dayObj.dateFormatted,
       time: state.phone.slot,
-      total: totalValue,
-      badge: selectedService.requiresPix ? 'Pix Pago' : 'WhatsApp',
-      status: 'pending',
-      isNewNow: true
+      price: totalValue,
+      paymentTag: selectedService.requiresPix ? 'Pix Pago' : 'WhatsApp',
+      status: 'confirmed',
+      createdAt: Date.now(),
+      isNewNow: true,
+      isRescheduled: false
     };
 
     state.appointments.unshift(newApt);
     state.phone.lastTicket = newApt;
     state.calendar.selectedDayId = dayObj.id;
     state.calendar.proFilter = 'all';
-    saveAppointments();
-    renderPhoneStep();
+    upsertClientProfile(cleanPhone, cleanName, { name: cleanName, phone: cleanPhone });
+    savePersistentState();
+    renderPhoneApp();
     renderDashboard(true);
+    renderHeroDeck();
   });
 }
 
 function renderDashboard(triggerFlash = false) {
-  const revenue = state.appointments.reduce((sum, item) => sum + item.total, 0);
-  const doneCount = state.appointments.filter((item) => item.status === 'done').length;
+  const activeApts = state.appointments.filter((a) => a.status !== 'canceled');
+  const revenue = activeApts.reduce((sum, item) => sum + item.price, 0);
+  const doneCount = state.appointments.filter((item) => item.status === 'completed').length;
 
   document.getElementById('dash-revenue').textContent = formatBRL(revenue);
-  document.getElementById('dash-count').textContent = String(state.appointments.length);
+  document.getElementById('dash-count').textContent = String(activeApts.length);
   document.getElementById('dash-done-count').textContent = String(doneCount);
 
   renderCalendar();
@@ -868,20 +1467,19 @@ function renderDashboard(triggerFlash = false) {
 }
 
 /* =========================================================
-   CYBER-AGENDA 360° (CALENDÁRIO INTERATIVO + SINCRONIA)
+   CYBER-AGENDA 360° (TIMELINE + MEMÓRIA DO CORTE)
    ========================================================= */
 function renderCalendar() {
   const data = getThemeData();
   document.getElementById('cal-month-label').textContent = data.calendarLabel;
 
-  // Taxa de ocupação dinâmica
-  const baseOcc = 76;
-  const extraOcc = Math.min(22, state.appointments.length * 2);
+  const activeCount = state.appointments.filter((a) => a.status !== 'canceled').length;
+  const baseOcc = 68;
+  const extraOcc = Math.min(30, Math.round(activeCount * 0.9));
   const totalOcc = Math.min(99, baseOcc + extraOcc);
   document.getElementById('cal-occ-badge').textContent = `${totalOcc}% Lotado 🔥`;
   document.getElementById('cal-occ-fill').style.width = `${totalOcc}%`;
 
-  // Filtro por profissional
   const proBox = document.getElementById('cal-pro-filters');
   const pros = [{ id: 'all', name: 'Todos' }, ...data.professionals];
   proBox.innerHTML = pros
@@ -905,14 +1503,13 @@ function renderCalendar() {
     });
   });
 
-  // Grade 7 colunas (DOM..SÁB) — respeita o filtro de profissional
   const weekGrid = document.getElementById('cal-week-grid');
   weekGrid.innerHTML = data.calendarDays
     .map((day) => {
       const dayCount = state.appointments.filter((a) => {
-        const matchDay = a.dayId === day.id;
+        const matchDay = a.dateFormatted === day.dateFormatted && a.status !== 'canceled';
         const matchPro =
-          state.calendar.proFilter === 'all' || a.professional === state.calendar.proFilter;
+          state.calendar.proFilter === 'all' || a.barberName === state.calendar.proFilter;
         return matchDay && matchPro;
       }).length;
       const isSelected = state.calendar.selectedDayId === day.id;
@@ -945,14 +1542,13 @@ function renderCalendar() {
     });
   });
 
-  // Timeline Vertical 1 Coluna (09:00 às 20:00 — sem rolagem interna)
   const selectedDay =
     data.calendarDays.find((d) => d.id === state.calendar.selectedDayId) || data.calendarDays[0];
 
   const dayApts = state.appointments.filter((a) => {
-    const matchDay = a.dayId === selectedDay.id;
+    const matchDay = a.dateFormatted === selectedDay.dateFormatted && a.status !== 'canceled';
     const matchPro =
-      state.calendar.proFilter === 'all' || a.professional === state.calendar.proFilter;
+      state.calendar.proFilter === 'all' || a.barberName === state.calendar.proFilter;
     return matchDay && matchPro;
   });
 
@@ -964,29 +1560,41 @@ function renderCalendar() {
 
   const slotsGrid = document.getElementById('cal-slots-grid');
   slotsGrid.innerHTML = CALENDAR_SLOTS.map((slot) => {
-    const apt = dayApts.find((a) => a.time === slot);
-    if (apt) {
-      const isPix = String(apt.badge || '').toLowerCase().includes('pix');
-      return `
-        <div class="cal-timeline-row">
-          <span class="cal-row-time">${slot}</span>
-          <div class="cal-slot-occupied ${isPix ? 'is-pix' : 'is-wa'} ${apt.isNewNow ? 'is-new-now' : ''} ${apt.status === 'done' ? 'is-done' : ''}">
-            <div class="cal-slot-info">
-              <span class="cal-slot-client">${apt.client}</span>
-              <span class="cal-slot-meta">${apt.service} • ${apt.professional}</span>
+    const slotApts = dayApts.filter((a) => a.time === slot);
+    if (slotApts.length > 0) {
+      return slotApts
+        .map((apt, idx) => {
+          const isPix = String(apt.paymentTag || '').toLowerCase().includes('pix');
+          const isCompleted = apt.status === 'completed';
+          const foundProfile = findClientProfile(apt.clientPhone, apt.clientName);
+          const techNote = foundProfile?.profile?.technicalNote;
+          const techHtml = techNote
+            ? `<span class="cal-slot-tech-note">✂️ ${data.labels.noteLabel}: ${techNote}</span>`
+            : '';
+
+          return `
+            <div class="cal-timeline-row">
+              <span class="cal-row-time">${idx === 0 ? slot : ''}</span>
+              <div class="cal-slot-occupied ${isPix ? 'is-pix' : 'is-wa'} ${apt.isNewNow ? 'is-new-now' : ''} ${isCompleted ? 'is-done' : ''}">
+                <div class="cal-slot-info">
+                  <span class="cal-slot-client">${apt.clientName}</span>
+                  <span class="cal-slot-meta">${getFullServiceDisplay(apt)} • ${apt.barberName}</span>
+                  ${techHtml}
+                </div>
+                <div class="cal-slot-right">
+                  <span class="cal-slot-badge ${apt.isNewNow ? 'new-now' : isPix ? 'is-pix' : ''}">
+                    ${apt.isNewNow ? 'NOVO AGORA' : isCompleted ? 'Concluído' : isPix ? 'Pix Pago' : 'WhatsApp'}
+                  </span>
+                  <strong class="cal-slot-price">${formatBRL(apt.price)}</strong>
+                  <button type="button" class="btn-finish-cut" data-finish-id="${apt.id}">
+                    ${isCompleted ? '✓' : data.labels.finishBtn}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="cal-slot-right">
-              <span class="cal-slot-badge ${apt.isNewNow ? 'new-now' : isPix ? 'is-pix' : ''}">
-                ${apt.isNewNow ? 'NOVO AGORA' : isPix ? 'Pix Pago' : 'WhatsApp'}
-              </span>
-              <strong class="cal-slot-price">${formatBRL(apt.total)}</strong>
-              <button type="button" class="btn-finish-cut" data-finish-id="${apt.id}">
-                ${apt.status === 'done' ? '✓' : 'Concluir'}
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
+          `;
+        })
+        .join('');
     }
 
     return `
@@ -1000,27 +1608,19 @@ function renderCalendar() {
     `;
   }).join('');
 
-  // Concluir corte/atendimento
   slotsGrid.querySelectorAll('[data-finish-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = state.appointments.find((a) => a.id === btn.dataset.finishId);
-      if (target) {
-        target.status = target.status === 'done' ? 'pending' : 'done';
-        target.isNewNow = false;
-        saveAppointments();
-        renderDashboard();
-      }
-    });
+    btn.addEventListener('click', () => toggleCompleteBooking(btn.dataset.finishId));
   });
 
-  // Clicar em horário livre no calendário -> seleciona automaticamente no celular!
   slotsGrid.querySelectorAll('[data-free-slot]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      state.phone.view = 'book';
       state.phone.dayId = selectedDay.id;
       state.phone.slot = btn.dataset.freeSlot;
       state.phone.lastTicket = null;
+      state.phone.reschedulingBookingId = null;
       state.phone.step = 3;
-      renderPhoneStep();
+      renderPhoneApp();
       document.getElementById('palco-vivo').scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -1148,7 +1748,7 @@ function initHeroCanvasAndParallax() {
 }
 
 /* =========================================================
-   BOTÕES MAGNÉTICOS & MODAL
+   BOTÕES MAGNÉTICOS & MODAL COMPLETO "HISTÓRICO & CLIENTES"
    ========================================================= */
 function initMagneticButtons() {
   document.querySelectorAll('.btn-magnetic').forEach((btn) => {
@@ -1164,77 +1764,324 @@ function initMagneticButtons() {
   });
 }
 
+function getFilteredBookings() {
+  const { query, dayId, time, barber, status } = state.modalFilters;
+  const normQuery = normalizeText(query);
+  const queryDigits = normalizePhone(query);
+
+  return state.appointments.filter((apt) => {
+    if (dayId !== 'all' && apt.dayId !== dayId) return false;
+    if (barber !== 'all' && apt.barberName !== barber) return false;
+    if (status !== 'all' && apt.status !== status) return false;
+
+    if (time !== 'all') {
+      const hour = Number(String(apt.time || '00:00').split(':')[0]);
+      if (time === 'morning' && !(hour >= 8 && hour < 12)) return false;
+      else if (time === 'afternoon' && !(hour >= 12 && hour < 18)) return false;
+      else if (time === 'night' && !(hour >= 18)) return false;
+      else if (!['morning', 'afternoon', 'night'].includes(time) && apt.time !== time) return false;
+    }
+
+    if (normQuery) {
+      const matchName = normalizeText(apt.clientName).includes(normQuery);
+      const matchService = normalizeText(getFullServiceDisplay(apt)).includes(normQuery);
+      const matchPhone =
+        queryDigits.length > 0
+          ? normalizePhone(apt.clientPhone).includes(queryDigits)
+          : String(apt.clientPhone || '').toLowerCase().includes(normQuery);
+      if (!matchName && !matchService && !matchPhone) return false;
+    }
+
+    return true;
+  });
+}
+
 function initModal() {
   const modal = document.getElementById('history-modal');
   const openBtn = document.getElementById('btn-open-history');
   const closeBtn = document.getElementById('btn-close-modal');
   const searchInput = document.getElementById('modal-search-input');
+  const daySelect = document.getElementById('modal-filter-day');
+  const timeSelect = document.getElementById('modal-filter-time');
+  const barberSelect = document.getElementById('modal-filter-barber');
+  const statusBox = document.getElementById('modal-filter-status');
   const list = document.getElementById('modal-history-list');
 
+  const populateFilterSelects = () => {
+    const data = getThemeData();
+    daySelect.innerHTML = `
+      <option value="all">Todos os dias</option>
+      ${data.calendarDays.map((d) => `<option value="${d.id}">${d.label}</option>`).join('')}
+    `;
+    daySelect.value = state.modalFilters.dayId;
+
+    timeSelect.innerHTML = `
+      <option value="all">Todos os horários</option>
+      <option value="morning">Manhã (08h–12h)</option>
+      <option value="afternoon">Tarde (12h–18h)</option>
+      <option value="night">Noite (18h+)</option>
+      ${CALENDAR_SLOTS.map((s) => `<option value="${s}">${s}</option>`).join('')}
+    `;
+    timeSelect.value = state.modalFilters.time;
+
+    barberSelect.innerHTML = `
+      <option value="all">${data.labels.proFilterAll}</option>
+      ${data.professionals.map((p) => `<option value="${p.name}">${p.name}</option>`).join('')}
+    `;
+    barberSelect.value = state.modalFilters.barber;
+  };
+
   const renderModalList = () => {
-    const query = (searchInput.value || '').trim().toLowerCase();
-    const filtered = state.appointments.filter((a) => {
-      if (!query) return true;
-      return (
-        a.client.toLowerCase().includes(query) ||
-        String(a.phone || '').toLowerCase().includes(query) ||
-        a.service.toLowerCase().includes(query)
-      );
+    const data = getThemeData();
+    const filtered = getFilteredBookings();
+    const activeRevenue = filtered
+      .filter((a) => a.status !== 'canceled')
+      .reduce((sum, a) => sum + a.price, 0);
+
+    document.getElementById('modal-kpi-revenue').textContent = formatBRL(activeRevenue);
+    document.getElementById('modal-kpi-count').textContent = String(filtered.length);
+
+    statusBox.querySelectorAll('[data-status-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.statusFilter === state.modalFilters.status);
     });
 
     if (filtered.length === 0) {
-      list.innerHTML = `<p style="color:var(--text-muted);font-size:0.86rem;">Nenhum agendamento encontrado.</p>`;
+      list.innerHTML = `<p style="color:var(--text-muted);font-size:0.86rem;padding:12px 0;">Nenhum agendamento encontrado para esses filtros.</p>`;
       return;
     }
 
+    const statusLabels = {
+      confirmed: 'Confirmado',
+      completed: 'Concluído',
+      canceled: 'Cancelado'
+    };
+
     list.innerHTML = filtered
       .map((a) => {
+        const fullService = getFullServiceDisplay(a);
+        const foundProfile = findClientProfile(a.clientPhone, a.clientName);
+        const noteVal = foundProfile?.profile?.technicalNote || '';
         const waMsg = encodeURIComponent(
-          `Olá! Segue meu agendamento: *${a.service}* com *${a.professional}* em *${a.day} às ${a.time}* (${formatBRL(a.total)}).`
+          `Olá ${a.clientName}! Lembrando do seu horário de *${fullService}* com *${a.barberName}* em *${a.dayLabel} às ${a.time}* (${formatBRL(a.price)}).`
         );
+
         return `
           <div class="modal-apt-card">
-            <div class="timeline-meta">
-              <strong>${a.client} • ${a.phone || ''}</strong>
-              <span>${a.service} • ${a.day} ${a.time}</span>
+            <div class="modal-apt-row">
+              <div class="timeline-meta">
+                <strong>${a.clientName} • ${a.clientPhone || ''}</strong>
+                <span>${a.weekdayName} (${a.dateFormatted}) às ${a.time} • ${fullService} • ${a.barberName}</span>
+              </div>
+              <div class="modal-apt-actions">
+                <span class="status-pill ${a.status}">${statusLabels[a.status]}</span>
+                <strong style="color:var(--accent-1);font-family:'Space Grotesk',sans-serif;margin:0 4px;">${formatBRL(a.price)}</strong>
+                ${
+                  a.status === 'confirmed'
+                    ? `<button type="button" class="btn-modal-complete" data-modal-complete="${a.id}">Concluir</button>`
+                    : a.status === 'completed'
+                      ? `<button type="button" class="btn-modal-complete" data-modal-complete="${a.id}">Reabrir</button>`
+                      : ''
+                }
+                <a
+                  href="https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${waMsg}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-modal-wa"
+                >
+                  WhatsApp
+                </a>
+                ${
+                  a.status === 'confirmed'
+                    ? `<button type="button" class="btn-modal-cancel" data-cancel-apt="${a.id}">Cancelar</button>`
+                    : ''
+                }
+              </div>
             </div>
-            <div class="modal-apt-actions">
-              <strong style="color:var(--accent-1);font-family:var(--font-tech);margin-right:4px;">${formatBRL(a.total)}</strong>
-              <a
-                href="https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${waMsg}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-modal-wa"
-              >
-                WhatsApp
-              </a>
-              <button type="button" class="btn-modal-cancel" data-cancel-apt="${a.id}">
-                Cancelar
-              </button>
+
+            <div class="modal-tech-box">
+              <span class="modal-tech-label">✂️ Ficha Técnica de Bancada (${data.labels.noteLabel})</span>
+              <div class="modal-tech-controls">
+                <input
+                  type="text"
+                  class="modal-tech-input"
+                  data-tech-input="${a.id}"
+                  placeholder="Ex: Zero alta, topo na tesoura..."
+                  value="${noteVal.replace(/"/g, '&quot;')}"
+                />
+                <button
+                  type="button"
+                  class="btn-save-tech"
+                  data-save-tech="${a.id}"
+                  data-client-phone="${a.clientPhone}"
+                  data-client-name="${a.clientName}"
+                >
+                  Salvar Ficha
+                </button>
+              </div>
             </div>
           </div>
         `;
       })
       .join('');
 
+    list.querySelectorAll('[data-modal-complete]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        toggleCompleteBooking(btn.dataset.modalComplete);
+        renderModalList();
+      });
+    });
+
     list.querySelectorAll('[data-cancel-apt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.appointments = state.appointments.filter((a) => a.id !== btn.dataset.cancelApt);
-        saveAppointments();
+        cancelBooking(btn.dataset.cancelApt);
         renderModalList();
-        renderDashboard();
-        renderHeroDeck();
+      });
+    });
+
+    list.querySelectorAll('[data-save-tech]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const aptId = btn.dataset.saveTech;
+        const input = list.querySelector(`[data-tech-input="${aptId}"]`);
+        const note = (input?.value || '').trim();
+        upsertClientProfile(btn.dataset.clientPhone, btn.dataset.clientName, {
+          name: btn.dataset.clientName,
+          phone: btn.dataset.clientPhone,
+          technicalNote: note
+        });
+        btn.classList.add('saved');
+        btn.textContent = 'Salvo ✓';
+        renderCalendar();
+        setTimeout(() => {
+          btn.classList.remove('saved');
+          btn.textContent = 'Salvar Ficha';
+        }, 1600);
       });
     });
   };
 
   openBtn.addEventListener('click', () => {
-    searchInput.value = '';
+    populateFilterSelects();
+    searchInput.value = state.modalFilters.query;
     renderModalList();
     modal.hidden = false;
   });
 
-  searchInput.addEventListener('input', renderModalList);
+  searchInput.addEventListener('input', (e) => {
+    state.modalFilters.query = e.target.value;
+    renderModalList();
+  });
+  daySelect.addEventListener('change', (e) => {
+    state.modalFilters.dayId = e.target.value;
+    renderModalList();
+  });
+  timeSelect.addEventListener('change', (e) => {
+    state.modalFilters.time = e.target.value;
+    renderModalList();
+  });
+  barberSelect.addEventListener('change', (e) => {
+    state.modalFilters.barber = e.target.value;
+    renderModalList();
+  });
+
+  statusBox.querySelectorAll('[data-status-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.modalFilters.status = btn.dataset.statusFilter;
+      renderModalList();
+    });
+  });
+
+  closeBtn.addEventListener('click', () => {
+    modal.hidden = true;
+  });
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.hidden = true;
+  });
+}
+
+/* =========================================================
+   TELA CHEIA (LINK REAL NA BIO) & ESTÚDIO DO DONO (FOTOS PRO)
+   ========================================================= */
+function initBioFullscreen() {
+  const expandBtn = document.getElementById('btn-expand-bio');
+  const closeBtn = document.getElementById('btn-close-fullscreen');
+  const overlay = document.getElementById('bio-fullscreen-overlay');
+  const mount = document.getElementById('bio-fullscreen-mount');
+  const stageSlot = document.getElementById('phone-stage-slot');
+  const phoneFrame = document.getElementById('smartphone-frame');
+
+  const closeFullscreen = () => {
+    if (overlay.hidden) return;
+    stageSlot.appendChild(phoneFrame);
+    overlay.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  expandBtn.addEventListener('click', () => {
+    mount.appendChild(phoneFrame);
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+  });
+
+  closeBtn.addEventListener('click', closeFullscreen);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !overlay.hidden) closeFullscreen();
+  });
+}
+
+function initCatalogStudioModal() {
+  const modal = document.getElementById('catalog-studio-modal');
+  const openBtn = document.getElementById('btn-open-catalog-studio');
+  const closeBtn = document.getElementById('btn-close-studio');
+  const grid = document.getElementById('studio-services-grid');
+  const unlockBtn = document.getElementById('btn-studio-unlock');
+
+  const renderStudio = () => {
+    const data = getThemeData();
+    const waText = encodeURIComponent(
+      `Olá! Quero ativar o Plano Fundador (${SHOP_CONFIG.planPrice}/mês) do ${data.brandFull} para liberar a edição de fotos reais e serviços do meu catálogo.`
+    );
+    unlockBtn.href = `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${waText}`;
+
+    grid.innerHTML = data.services
+      .map((svc) => {
+        const svgMarkup = HOLOGRAMS[svc.hologramKey] ? HOLOGRAMS[svc.hologramKey]() : '';
+        return `
+          <div class="studio-service-card">
+            <div class="studio-photo-slot" role="button" tabindex="0">
+              <div class="studio-photo-holo">${svgMarkup}</div>
+              <div class="studio-photo-cta">
+                <strong>📸 + Foto Real (${svc.shortName})</strong>
+                <span>Substitua por foto do seu trabalho • 🔒 PRO</span>
+              </div>
+            </div>
+            <div class="studio-service-fields">
+              <div>
+                <strong>${svc.name}</strong>
+                <div style="font-size:0.72rem;color:var(--text-muted);">${svc.duration} • ${svc.tag}</div>
+              </div>
+              <span class="studio-price-badge">${formatBRL(svc.price)} ✎</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    grid.querySelectorAll('.studio-photo-slot').forEach((slot) => {
+      slot.addEventListener('click', () => {
+        unlockBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        unlockBtn.style.boxShadow = '0 0 28px var(--accent-1)';
+        setTimeout(() => {
+          unlockBtn.style.boxShadow = '';
+        }, 1200);
+      });
+    });
+  };
+
+  openBtn.addEventListener('click', () => {
+    renderStudio();
+    modal.hidden = false;
+  });
+
   closeBtn.addEventListener('click', () => {
     modal.hidden = true;
   });
@@ -1250,16 +2097,39 @@ function init() {
   document.getElementById('icon-whatsapp').innerHTML = UI_ICONS.whatsapp;
   document.getElementById('icon-radar').innerHTML = UI_ICONS.radar;
 
-  loadAppointments();
+  loadPersistentState();
   applyTheme('barber');
 
   initHeroDeck();
   initHeroCanvasAndParallax();
   initMagneticButtons();
   initModal();
+  initBioFullscreen();
+  initCatalogStudioModal();
 
   document.querySelectorAll('.niche-btn').forEach((btn) => {
     btn.addEventListener('click', () => applyTheme(btn.dataset.niche));
+  });
+
+  // Navegação interna do Smartphone
+  document.querySelectorAll('[data-phone-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.phone.view = btn.dataset.phoneView;
+      renderPhoneApp();
+    });
+  });
+
+  document.querySelectorAll('[data-phone-subtab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.phone.historySubtab = btn.dataset.phoneSubtab;
+      renderPhoneHistoryView();
+    });
+  });
+
+  document.getElementById('btn-cancel-reschedule').addEventListener('click', () => {
+    state.phone.reschedulingBookingId = null;
+    state.phone.repeatToast = '';
+    renderPhoneStep();
   });
 
   ['range-cadeiras', 'range-ticket', 'range-furos'].forEach((id) => {
