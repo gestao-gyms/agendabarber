@@ -180,7 +180,7 @@ function applyTheme(themeName) {
     .join('');
 
   document.getElementById('footer-brand').textContent =
-    `${data.brandFull} © 2026 • Holo-Barber Dark Luxury`;
+    `${data.brandFull} © 2026 • Holo Dark Luxury`;
 }
 
 /* =========================================================

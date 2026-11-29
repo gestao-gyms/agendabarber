@@ -17,9 +17,9 @@ export const CALENDAR_SLOTS = [
 
 export const THEME_DATA = {
   barber: {
-    brandMain: 'AgendaBarber',
+    brandMain: 'Agenda',
     brandBadge: 'PRO',
-    brandFull: 'AgendaBarber Pro',
+    brandFull: 'Agenda Pro',
     shopName: 'Barbearia Corte Fino',
     shopTag: '@cortefino.vip',
     heroBadge: 'SISTEMA DE BANCADA • EDIÇÃO HOLOGRÁFICA',
@@ -590,7 +590,7 @@ export const THEME_DATA = {
     ],
     vipPlan: {
       badge: 'CARTÃO BLACK EDITION • VAGAS LIMITADAS',
-      title: 'AgendaBarber Pro Black Edition',
+      title: 'Agenda Pro Black Edition',
       price: SHOP_CONFIG.planPrice,
       period: SHOP_CONFIG.planPeriod,
       perks: [
@@ -600,14 +600,14 @@ export const THEME_DATA = {
         'Sinal Pix Anti-Furo 100% na sua conta'
       ],
       cta: 'Ativar no WhatsApp Agora',
-      waText: 'Olá! Quero ativar o AgendaBarber Pro (R$ 69/mês) para minha barbearia.'
+      waText: 'Olá! Quero ativar o Agenda Pro (R$ 69/mês) para minha barbearia.'
     }
   },
 
   salon: {
-    brandMain: 'AgendaStudio',
+    brandMain: 'Agenda',
     brandBadge: 'PRO',
-    brandFull: 'AgendaStudio Pro',
+    brandFull: 'Agenda Pro',
     shopName: 'Studio Lumière',
     shopTag: '@studiolumiere.vip',
     heroBadge: 'GESTÃO DE STUDIO • EDIÇÃO PÉROLA HOLOGRÁFICA',
@@ -1009,7 +1009,7 @@ export const THEME_DATA = {
     ],
     vipPlan: {
       badge: 'CARTÃO ROSE EDITION • VAGAS LIMITADAS',
-      title: 'AgendaStudio Pro Rose Edition',
+      title: 'Agenda Pro Rose Edition',
       price: SHOP_CONFIG.planPrice,
       period: SHOP_CONFIG.planPeriod,
       perks: [
@@ -1019,7 +1019,7 @@ export const THEME_DATA = {
         'Sinal Pix Anti-Furo 100% na sua conta'
       ],
       cta: 'Ativar no WhatsApp Agora',
-      waText: 'Olá! Quero ativar o AgendaStudio Pro (R$ 69/mês) para meu salão.'
+      waText: 'Olá! Quero ativar o Agenda Pro (R$ 69/mês) para meu salão.'
     }
   }
 };

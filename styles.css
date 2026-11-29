@@ -2020,7 +2020,39 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   font-size: 0.82rem;
 }
 
-.footer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.footer-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.footer-credit {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.footer-credit strong {
+  color: var(--text-main);
+}
+
+.footer-credit-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #25D366;
+  text-decoration: none;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  transition: opacity 0.2s ease;
+}
+
+.footer-credit-wa:hover {
+  opacity: 0.85;
+}
+
+.footer-credit-wa svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
 
 /* Modal */
 .modal-backdrop {
