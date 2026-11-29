@@ -17,9 +17,7 @@ const state = {
   },
   heroDeck: {
     active: 'agenda',
-    selectedDayId: 'dom',
-    paused: false,
-    elapsedMs: 0
+    selectedDayId: 'dom'
   },
   phone: {
     step: 1,
@@ -147,7 +145,6 @@ function applyTheme(themeName) {
   state.calendar.selectedDayId = data.calendarDays[0].id;
   state.calendar.proFilter = 'all';
   state.heroDeck.selectedDayId = data.calendarDays[0].id;
-  state.heroDeck.elapsedMs = 0;
   state.phone.serviceId = data.services[0].id;
   state.phone.professionalId = data.professionals[0].id;
   state.phone.dayId = data.calendarDays[0].id;
@@ -191,8 +188,6 @@ function applyTheme(themeName) {
    ========================================================= */
 function setHeroDeckActive(target) {
   state.heroDeck.active = target;
-  state.heroDeck.elapsedMs = 0;
-  document.getElementById('deck-progress-fill').style.width = '0%';
   renderHeroDeck();
 }
 
@@ -296,8 +291,6 @@ function renderHeroDeck() {
 }
 
 function initHeroDeck() {
-  const deck = document.getElementById('hero-holo-deck');
-  const progressFill = document.getElementById('deck-progress-fill');
   const agendaCard = document.getElementById('hero-card-agenda');
   const passportCard = document.getElementById('hero-passport');
 
@@ -315,35 +308,6 @@ function initHeroDeck() {
   passportCard.addEventListener('click', () => {
     if (state.heroDeck.active !== 'passport') setHeroDeckActive('passport');
   });
-
-  // Pausa inteligente no hover / toque
-  deck.addEventListener('mouseenter', () => {
-    state.heroDeck.paused = true;
-  });
-  deck.addEventListener('mouseleave', () => {
-    state.heroDeck.paused = false;
-  });
-  deck.addEventListener(
-    'touchstart',
-    () => {
-      state.heroDeck.paused = true;
-    },
-    { passive: true }
-  );
-
-  // Timer de 10 segundos (10000ms)
-  const DURATION = 10000;
-  setInterval(() => {
-    if (state.heroDeck.paused) return;
-    state.heroDeck.elapsedMs += 100;
-    const pct = Math.min(100, (state.heroDeck.elapsedMs / DURATION) * 100);
-    progressFill.style.width = `${pct}%`;
-
-    if (state.heroDeck.elapsedMs >= DURATION) {
-      const next = state.heroDeck.active === 'agenda' ? 'passport' : 'agenda';
-      setHeroDeckActive(next);
-    }
-  }, 100);
 }
 
 /* =========================================================

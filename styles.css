@@ -459,22 +459,6 @@ body {
   font-weight: 700;
 }
 
-.deck-progress-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.deck-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--accent-1), #00F2FE);
-  transition: width 0.1s linear;
-}
-
 .deck-cards-stack {
   position: relative;
   perspective: 1100px;
@@ -2147,6 +2131,10 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
 }
 
 @media (max-width: 640px) {
+  .island-header {
+    top: 10px;
+    padding: 0 10px;
+  }
   .dynamic-island {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -2154,23 +2142,26 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
       'brand right'
       'switch switch';
     gap: 8px;
-    padding: 10px 14px;
+    padding: 9px 12px;
     border-radius: 20px;
-    width: calc(100% - 20px);
+    width: 100%;
   }
   .island-brand {
     grid-area: brand;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
   }
   .island-right {
     grid-area: right;
-    gap: 8px;
+    gap: 6px;
+  }
+  .mobile-menu-toggle {
+    display: none;
   }
   .island-cta {
     display: inline-flex;
     padding: 6px 12px;
-    font-size: 0.76rem;
-    min-height: 34px;
+    font-size: 0.75rem;
+    min-height: 32px;
   }
   .niche-switch {
     grid-area: switch;
@@ -2185,8 +2176,33 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
     min-height: 34px;
   }
   .hero-cockpit {
-    padding-top: 124px;
-    padding-bottom: 34px;
+    padding-top: 126px;
+    padding-bottom: 16px;
+  }
+  .section-lookbook {
+    padding-top: 18px;
+  }
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .hero-actions .btn-magnetic {
+    width: 100%;
+  }
+  .category-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .category-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-pill {
+    flex-shrink: 0;
   }
   .holo-cards-grid {
     display: flex;
@@ -2203,15 +2219,30 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
     flex: 0 0 84%;
     scroll-snap-align: center;
   }
+  .bench-dashboard {
+    gap: 12px;
+  }
+  .cyber-calendar {
+    gap: 10px;
+  }
   .dash-kpis {
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .dash-kpis .kpi-card:first-child {
     grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dash-kpis .kpi-card:first-child span {
+    margin-bottom: 0;
   }
   .kpi-card {
-    padding: 12px 14px;
+    padding: 10px 12px;
+  }
+  .cal-day-head {
+    gap: 6px;
   }
   .cal-pro-filters {
     display: flex;
@@ -2228,10 +2259,20 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   .cal-pro-pill {
     flex-shrink: 0;
   }
+  .black-card-showcase {
+    padding: 24px 20px;
+  }
+  .black-card-pricing,
+  .vip-cta {
+    width: 100%;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 540px) {
   section { padding: 32px 0; }
+  .bento-card,
+  .bench-dashboard { padding: 16px; }
   .calc-results,
   .vip-perks {
     grid-template-columns: minmax(0, 1fr);
@@ -2240,7 +2281,8 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
     transform: translate(8px, 8px) scale(0.96);
   }
   .deck-cards-stack {
-    min-height: 340px;
+    min-height: 282px;
+    margin-bottom: 6px;
   }
   .cal-week-grid,
   .deck-days-strip {
@@ -2252,9 +2294,9 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   .cal-timeline-row { grid-template-columns: 48px minmax(0, 1fr); gap: 6px; }
   .cal-slot-occupied { flex-direction: column; align-items: flex-start; gap: 6px; }
   .cal-slot-right { width: 100%; justify-content: space-between; }
-  .black-card-pricing { align-items: flex-start; }
-  button:not(.niche-btn):not(.cal-pro-pill):not(.deck-tab):not(.deck-day-btn):not(.phone-cal-day),
-  .btn-magnetic,
+  .btn-finish-cut { min-height: 32px; padding: 5px 10px; }
+  button:not(.niche-btn):not(.cal-pro-pill):not(.deck-tab):not(.deck-day-btn):not(.phone-cal-day):not(.filter-pill):not(.btn-finish-cut),
+  .btn-magnetic:not(.island-cta),
   .btn-holo-book,
   .btn-phone-primary,
   .btn-bento-action {
