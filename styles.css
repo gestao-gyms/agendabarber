@@ -2149,19 +2149,25 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
   .island-brand {
     grid-area: brand;
     font-size: 0.92rem;
+    white-space: nowrap;
   }
   .island-right {
     grid-area: right;
-    gap: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
   }
   .mobile-menu-toggle {
-    display: none;
+    display: none !important;
   }
   .island-cta {
     display: inline-flex;
+    white-space: nowrap;
     padding: 6px 12px;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     min-height: 32px;
+    flex-shrink: 0;
   }
   .niche-switch {
     grid-area: switch;
@@ -2176,7 +2182,7 @@ body[data-theme='salon'] .cal-day-cell.is-selected {
     min-height: 34px;
   }
   .hero-cockpit {
-    padding-top: 126px;
+    padding-top: 142px;
     padding-bottom: 16px;
   }
   .section-lookbook {
