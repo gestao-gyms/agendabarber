@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgendaBarber Pro — Vitrine Holográfica &amp; Cyber-Agenda 360°</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta
+    name="description"
+    content="Vitrine holográfica na bio, upsell automático, escudo Pix anti-furo e Cyber-Agenda 360° em tempo real."
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="barber">
+  <div class="bg-grid-texture" aria-hidden="true"></div>
+  <div class="bg-radial-glow" aria-hidden="true"></div>
+
+  <!-- NAVBAR DYNAMIC ISLAND -->
+  <header class="island-header">
+    <nav class="dynamic-island" aria-label="Navegação principal">
+      <a href="#hero" class="island-brand">
+        <span class="brand-icon" id="brand-icon"></span>
+        <span class="brand-wordmark">
+          <span id="brand-main">AgendaBarber</span>
+          <span class="brand-pro-badge" id="brand-badge">PRO</span>
+        </span>
+      </a>
+
+      <div class="niche-switch" role="group" aria-label="Selecionar segmento">
+        <button type="button" class="niche-btn active" data-niche="barber" aria-pressed="true">
+          💈 Sou Barbearia
+        </button>
+        <button type="button" class="niche-btn" data-niche="salon" aria-pressed="false">
+          ✨ Sou Salão
+        </button>
+      </div>
+
+      <div class="island-right">
+        <ul class="island-links">
+          <li><a href="#lookbook">Hologramas</a></li>
+          <li><a href="#cockpit">Lucro</a></li>
+          <li><a href="#calendario-360">Calendário</a></li>
+          <li><a href="#plano-vip">VIP</a></li>
+        </ul>
+
+        <a href="#palco-vivo" class="btn-magnetic btn-gold island-cta" id="island-demo-btn">
+          <span>Testar Demo</span>
+        </a>
+
+        <button
+          type="button"
+          class="mobile-menu-toggle"
+          id="mobile-menu-toggle"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <a href="#lookbook">Hologramas</a>
+      <a href="#cockpit">Cockpit de Lucro</a>
+      <a href="#calendario-360">Calendário 360°</a>
+      <a href="#plano-vip">Black Card</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- SEÇÃO 1 — HERO COMPACTO & IMPACTANTE -->
+    <section class="hero-cockpit" id="hero">
+      <canvas id="hero-particles" aria-hidden="true"></canvas>
+
+      <div class="hero-watermarks" aria-hidden="true">
+        <div class="watermark wm-left" data-depth="0.03" id="wm-left"></div>
+        <div class="watermark wm-center" data-depth="0.05" id="wm-center"></div>
+        <div class="watermark wm-right" data-depth="0.025" id="wm-right"></div>
+      </div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="tech-badge" id="hero-badge">
+            SISTEMA DE BANCADA • EDIÇÃO HOLOGRÁFICA
+          </div>
+
+          <h1 class="hero-title metallic-text" id="hero-title">
+            SEU CORTE É ARTE. SUA AGENDA TEM QUE SER VIP.
+          </h1>
+
+          <p class="hero-subtitle" id="hero-subtitle">
+            Vitrine holográfica na sua bio que vende barba e sobrancelha sozinha, trava horário no Pix e lota sua cadeira.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#lookbook" class="btn-magnetic btn-gold" id="hero-cta-primary">
+              <span>Ver Cortes Holográficos ↓</span>
+            </a>
+            <a href="#palco-vivo" class="btn-magnetic btn-glass" id="hero-cta-secondary">
+              <span>Testar Demo Agora</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- DECK DUPLO 3D: MINI-CALENDÁRIO AO VIVO + PASSAPORTE VIP -->
+        <div class="hero-passport-stage">
+          <div class="hero-holo-deck" id="hero-holo-deck">
+            <!-- Barra Superior de Controle + Timer 10s -->
+            <div class="deck-controls">
+              <div class="deck-tabs" role="tablist" aria-label="Alternar cartão do Hero">
+                <button
+                  type="button"
+                  class="deck-tab active"
+                  data-deck-target="agenda"
+                  role="tab"
+                  aria-selected="true"
+                >
+                  📅 Agenda Ao Vivo
+                </button>
+                <button
+                  type="button"
+                  class="deck-tab"
+                  data-deck-target="passport"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  🎫 Passaporte VIP
+                </button>
+              </div>
+              <div class="deck-progress-bar" aria-hidden="true">
+                <div class="deck-progress-fill" id="deck-progress-fill"></div>
+              </div>
+            </div>
+
+            <!-- Cartas Sobrepostas 3D -->
+            <div class="deck-cards-stack">
+              <!-- CARD 1: MINI-CALENDÁRIO AO VIVO -->
+              <div class="deck-card deck-agenda-card holo-surface is-active" id="hero-card-agenda" data-deck-card="agenda">
+                <div class="holo-rainbow"></div>
+                <div class="holo-glare"></div>
+
+                <div class="deck-agenda-inner">
+                  <div class="deck-agenda-head">
+                    <span class="deck-agenda-title">AGENDA AO VIVO • DEZEMBRO 2026</span>
+                    <span class="deck-vagas-badge" id="deck-vagas-badge">● 3 VAGAS HOJE</span>
+                  </div>
+
+                  <div class="deck-days-strip" id="hero-deck-days"></div>
+
+                  <div class="deck-slots-list" id="hero-deck-slots"></div>
+                </div>
+              </div>
+
+              <!-- CARD 2: PASSAPORTE VIP HOLOGRÁFICO -->
+              <div class="deck-card vip-passport holo-surface is-back" id="hero-passport" data-deck-card="passport" tabindex="0">
+                <div class="holo-rainbow"></div>
+                <div class="holo-glare"></div>
+                <div class="barber-pole-trim" aria-hidden="true"></div>
+
+                <div class="passport-content">
+                  <div class="passport-top">
+                    <div class="passport-brand">
+                      <span class="passport-logo-icon" id="passport-logo-icon"></span>
+                      <div>
+                        <span class="passport-shop" id="passport-shop">Barbearia Corte Fino</span>
+                        <span class="passport-edition" id="passport-label">PASSAPORTE VIP • BLACK EDITION</span>
+                      </div>
+                    </div>
+                    <div class="passport-mini-holo" id="passport-mini-holo" aria-hidden="true"></div>
+                  </div>
+
+                  <div class="passport-body">
+                    <div class="passport-field">
+                      <span class="field-label">CLIENTE VIP</span>
+                      <strong class="field-value" id="passport-client">Lucas Mendes</strong>
+                    </div>
+                    <div class="passport-field">
+                      <span class="field-label">ESTILO RESERVADO</span>
+                      <strong class="field-value accent" id="passport-service">Degradê Navalhado + Sobrancelha</strong>
+                    </div>
+                    <div class="passport-row">
+                      <div class="passport-field">
+                        <span class="field-label">HORÁRIO</span>
+                        <strong class="field-value" id="passport-schedule">Sexta • 19:00</strong>
+                      </div>
+                      <div class="pix-verified-pill" id="passport-pix">
+                        PIX CONFIRMADO • R$ 40,00
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="passport-footer">
+                    <div class="barcode-bars" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span>
+                    </div>
+                    <span class="passport-serial" id="passport-serial">NVL-9084-VIP</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2 — VITRINE HOLOGRÁFICA DE SERVIÇOS (ESTRELA DO SITE) -->
+    <section class="section-lookbook" id="lookbook">
+      <div class="container">
+        <div class="section-head compact-head">
+          <h2 class="section-title" id="lookbook-title">VITRINE DE SERVIÇOS</h2>
+          <div class="category-filters" id="category-filters" role="tablist" aria-label="Filtrar serviços"></div>
+        </div>
+
+        <div class="holo-cards-grid" id="holo-cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3 — COCKPIT DE LUCRO COMPACTO (2 COLUNAS 50% / 50%) -->
+    <section class="section-cockpit" id="cockpit">
+      <div class="container">
+        <div class="cockpit-two-col">
+          <!-- Bloco Esquerdo: Calculadora de Dinheiro na Gaveta -->
+          <article class="bento-card bento-calc">
+            <div class="bento-head">
+              <div>
+                <h3 id="bento-calc-title">Calculadora de Dinheiro na Gaveta</h3>
+                <p id="bento-calc-subtitle">
+                  Veja quanto vaza no mês com cadeira vazia e o ganho com Upsell.
+                </p>
+              </div>
+              <span class="bento-badge">AO VIVO</span>
+            </div>
+
+            <div class="calc-sliders">
+              <label class="slider-group">
+                <div class="slider-top">
+                  <span id="calc-seats-label">Cadeiras na bancada</span>
+                  <strong id="val-cadeiras">3 cadeiras</strong>
+                </div>
+                <input type="range" id="range-cadeiras" min="1" max="10" value="3" />
+              </label>
+
+              <label class="slider-group">
+                <div class="slider-top">
+                  <span>Ticket médio</span>
+                  <strong id="val-ticket">R$ 45</strong>
+                </div>
+                <input type="range" id="range-ticket" min="25" max="220" step="5" value="45" />
+              </label>
+
+              <label class="slider-group">
+                <div class="slider-top">
+                  <span>Furos por semana</span>
+                  <strong id="val-furos">4 furos/sem</strong>
+                </div>
+                <input type="range" id="range-furos" min="1" max="15" value="4" />
+              </label>
+            </div>
+
+            <div class="calc-results">
+              <div class="calc-metric loss">
+                <span>Prejuízo evitado / mês</span>
+                <strong id="calc-loss">R$ 720</strong>
+              </div>
+              <div class="calc-metric gain">
+                <span id="calc-upsell-label">Lucro extra com Upsell de Sobrancelha (+R$ 10)</span>
+                <strong id="calc-gain">+ R$ 1.440</strong>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bloco Direito (Empilhado Compacto): Bot WhatsApp + Radar +15 dias -->
+          <div class="cockpit-right-stack">
+            <article class="bento-card bento-bot-compact">
+              <div class="bento-head">
+                <div class="bento-title-row">
+                  <span class="bento-icon" id="icon-whatsapp"></span>
+                  <h3 id="bento-bot-title">Bot WhatsApp Ao Vivo</h3>
+                </div>
+                <span class="live-dot">AUTO 2H ANTES</span>
+              </div>
+
+              <div class="wa-chat-box compact-chat">
+                <div class="wa-msg outgoing">
+                  <p id="wa-bot-prompt">
+                    Fala Lucas! Seu Degradê com Mestre Kadu é hoje às 19:00. Responda 1 para confirmar.
+                  </p>
+                </div>
+
+                <div class="wa-msg incoming" id="wa-client-reply" hidden>
+                  <p id="wa-bot-reply-text">1</p>
+                </div>
+
+                <div class="wa-status-banner" id="wa-status-banner">
+                  Aguardando resposta do cliente...
+                </div>
+              </div>
+
+              <button type="button" class="btn-bento-action" id="btn-trigger-bot">
+                Simular cliente respondendo "1"
+              </button>
+            </article>
+
+            <article class="bento-card bento-radar-compact">
+              <div class="bento-head">
+                <div class="bento-title-row">
+                  <span class="bento-icon" id="icon-radar"></span>
+                  <h3 id="bento-radar-title">Radar de Cliente Sumido (+15 dias)</h3>
+                </div>
+              </div>
+              <div class="radar-list" id="radar-list"></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4 — PALCO DUPLO AO VIVO + CARTÃO BLACK FINAL -->
+    <section class="section-live-stage" id="palco-vivo">
+      <div class="container">
+        <div class="section-head compact-head">
+          <h2 class="section-title">PALCO DUPLO AO VIVO</h2>
+          <span class="section-kicker">AGENDAMENTO NO CELULAR SINCRONIZADO COM A BANCADA</span>
+        </div>
+
+        <div class="dual-stage">
+          <!-- ESQUERDA: SMARTPHONE INTERATIVO -->
+          <div class="phone-stage">
+            <div class="smartphone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen">
+                <div class="phone-shop-header">
+                  <div class="phone-crest" id="phone-crest" aria-hidden="true"></div>
+                  <div>
+                    <strong id="phone-shop-name">Barbearia Corte Fino</strong>
+                    <span id="phone-shop-tag">@cortefino.vip • Aberto agora</span>
+                  </div>
+                </div>
+
+                <div class="phone-steps-bar" aria-label="Progresso do agendamento">
+                  <span class="step-pill active" data-step="1">1. Estilo</span>
+                  <span class="step-pill" data-step="2">2. Extra</span>
+                  <span class="step-pill" data-step="3">3. Horário</span>
+                  <span class="step-pill" data-step="4">4. Ticket</span>
+                </div>
+
+                <div class="phone-body" id="phone-body"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DIREITA: CYBER-AGENDA 360° + PAINEL DA BANCADA -->
+          <div class="dashboard-stage" id="calendario-360">
+            <div class="bench-dashboard" id="bench-dashboard">
+              <div class="dash-topbar">
+                <div>
+                  <span class="dash-label">CYBER-AGENDA 360° • TEMPO REAL</span>
+                  <h3 id="dash-shop-title">Controle Barbearia Corte Fino</h3>
+                </div>
+                <button type="button" class="btn-dash-secondary" id="btn-open-history">
+                  Meus Agendamentos
+                </button>
+              </div>
+
+              <div class="dash-kpis">
+                <div class="kpi-card highlight" id="kpi-revenue-card">
+                  <span>Faturamento da Semana</span>
+                  <strong id="dash-revenue">R$ 420,00</strong>
+                </div>
+                <div class="kpi-card">
+                  <span id="dash-seats-label">Cadeiras Agendadas</span>
+                  <strong id="dash-count">5</strong>
+                </div>
+                <div class="kpi-card">
+                  <span>Concluídos</span>
+                  <strong id="dash-done-count">0</strong>
+                </div>
+              </div>
+
+              <!-- CALENDÁRIO INTERATIVO CYBER-AGENDA 360° -->
+              <div class="cyber-calendar">
+                <div class="cal-header">
+                  <div>
+                    <span class="cal-month-label" id="cal-month-label">Novembro / Dezembro 2026</span>
+                    <div class="cal-occupancy-row">
+                      <span class="cal-occ-badge" id="cal-occ-badge">88% Lotado 🔥</span>
+                      <div class="cal-occ-track">
+                        <div class="cal-occ-fill" id="cal-occ-fill" style="width: 88%"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cal-pro-filters" id="cal-pro-filters"></div>
+                </div>
+
+                <div class="cal-week-grid" id="cal-week-grid"></div>
+
+                <div class="cal-day-head">
+                  <div class="cal-day-title-wrap">
+                    <h4 id="cal-selected-day-title">Grade de Horários • Dom 29/11</h4>
+                    <span class="cal-day-count-pill" id="cal-day-count-pill">4 ag. • 2 vagas</span>
+                  </div>
+                  <span class="sync-badge">● Sincronizado com o celular</span>
+                </div>
+
+                <div class="cal-timeline" id="cal-slots-grid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARTÃO BLACK EDITION (LOGO ABAIXO DO PALCO DUPLO) -->
+        <div class="black-card-showcase" id="plano-vip">
+          <div class="barber-pole-trim" aria-hidden="true"></div>
+          <div class="black-card-inner">
+            <div class="black-card-info">
+              <span class="vip-badge" id="vip-badge">CARTÃO BLACK EDITION • VAGAS LIMITADAS</span>
+              <h2 class="vip-title" id="vip-title">AgendaBarber Pro Black Edition</h2>
+              <ul class="vip-perks" id="vip-perks"></ul>
+            </div>
+
+            <div class="black-card-pricing">
+              <div class="price-lock">
+                <span class="price-value" id="vip-price">R$ 69</span>
+                <span class="price-period" id="vip-period">/mês</span>
+              </div>
+              <a
+                href="https://wa.me/?text=Ol%C3%A1!"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-magnetic btn-gold vip-cta"
+                id="vip-cta"
+              >
+                <span>Ativar no WhatsApp Agora</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span id="footer-brand">AgendaBarber Pro © 2026 • Holo-Barber Dark Luxury</span>
+      <span>Feito para encher cadeiras sem depender de DM.</span>
+    </div>
+  </footer>
+
+  <!-- Modal: Meus Agendamentos -->
+  <div class="modal-backdrop" id="history-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h3 id="modal-title">Meus Agendamentos Salvos</h3>
+        <button type="button" class="modal-close" id="btn-close-modal" aria-label="Fechar">✕</button>
+      </div>
+      <input
+        type="search"
+        id="modal-search-input"
+        class="modal-search-input"
+        placeholder="Filtrar por telefone ou nome..."
+      />
+      <div class="modal-body" id="modal-history-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
